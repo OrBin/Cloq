@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="cloq_app_name" translatable="false">Cloq</string>
+    <string name="cloq_app_name_debug" translatable="false">Cloq debug</string>
+    <string name="cloq_app_name_nightly" translatable="false">Cloq nightly</string>
+</resources>

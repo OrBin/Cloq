@@ -16,6 +16,14 @@ android {
         }
     }
 
+    flavorDimensions += 'edition'
+    productFlavors {
+        cloq {
+            dimension = 'edition'
+            applicationId = 'orbin.cloq'
+        }
+    }
+
     def keystorePropertiesFile = rootProject.file("keystore.properties")
     def keystoreProperties = new Properties()
     if (keystorePropertiesFile.exists()) {
@@ -46,7 +54,7 @@ android {
             minifyEnabled = true
             shrinkResources = true
             debuggable = false
-            manifestPlaceholders = [appName: "@string/app_label"]
+            manifestPlaceholders = [appName: "@string/cloq_app_name"]
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.findByName("release")
             } else {
@@ -59,7 +67,7 @@ android {
         }
 
         debug {
-            manifestPlaceholders = [appName: "@string/app_label_debug"]
+            manifestPlaceholders = [appName: "@string/cloq_app_name_debug"]
             versionNameSuffix = "-debug"
             applicationIdSuffix = ".debug"
             buildConfigField "boolean", "IS_DEBUG_BUILD", "true"
@@ -69,7 +77,7 @@ android {
 
         nightly {
             initWith release
-            manifestPlaceholders = [appName: "@string/app_label_nightly"]
+            manifestPlaceholders = [appName: "@string/cloq_app_name_nightly"]
             versionNameSuffix = "-nightly-${commitNumber}-${buildCommit}"
             applicationIdSuffix = ".nightly"
             signingConfig = signingConfigs.debug
@@ -87,10 +95,10 @@ android {
             def outputFileName
 
             if (variant.buildType == "nightly") {
-                outputFileName = "Clock_${versionName}-nightly-${commitNumber}-${buildCommit}.apk"
+                outputFileName = "Cloq_${versionName}-nightly-${commitNumber}-${buildCommit}.apk"
             } else {
                 def suffix = versionNameSuffix ?: (keystorePropertiesFile.exists() ? "-release" : "-unsigned")
-                outputFileName = "Clock_${versionName}${suffix}.apk"
+                outputFileName = "Cloq_${versionName}${suffix}.apk"
             }
 
             variant.outputs.forEach { output ->
