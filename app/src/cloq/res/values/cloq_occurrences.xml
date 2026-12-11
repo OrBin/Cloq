@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="cloq_skip_next">Skip next</string>
+    <string name="cloq_undo_skip">Undo skip</string>
+    <string name="cloq_move_next">Change next time</string>
+    <string name="cloq_revert_next">Revert</string>
+    <string name="cloq_skipped_date">Skipped %1$s</string>
+    <string name="cloq_moved_date">Next %1$s · normally %2$s</string>
+    <string name="cloq_occurrence_changed">This occurrence has changed or the selected time has passed.</string>
+    <string name="cloq_pick_valid_time">Choose a time in the future and before the following occurrence. Times skipped by a clock change are unavailable.</string>
+    <string name="cloq_occurrence_timezone">Time zone: %1$s</string>
+</resources>

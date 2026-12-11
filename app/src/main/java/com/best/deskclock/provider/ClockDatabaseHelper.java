@@ -31,7 +31,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     static final String INSTANCES_TABLE_NAME = "alarm_instances";
     static final String CATEGORIES_TABLE_NAME = "alarm_categories";
 
-    private static final int DATABASE_VERSION = 32;
+    private static final int DATABASE_VERSION = 33;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     public ClockDatabaseHelper(@Nullable Context context) {
@@ -119,6 +119,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         createCategoriesTable(db);
         createAlarmsTable(db, ALARMS_TABLE_NAME);
         createInstanceTable(db, INSTANCES_TABLE_NAME);
+        addCloqInstanceColumns(db);
     }
 
     @Override
@@ -352,6 +353,17 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
 
             LogUtils.i("disableDND column added for version 32 upgrade.");
         }
+
+        if (oldVersion < 33) {
+            addCloqInstanceColumns(db);
+        }
+    }
+
+    private static void addCloqInstanceColumns(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME + " ADD COLUMN "
+            + ClockContract.InstancesColumns.CLOQ_ORIGINAL_WALL_TIME + " INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME + " ADD COLUMN "
+            + ClockContract.InstancesColumns.CLOQ_SKIPPED + " INTEGER NOT NULL DEFAULT 0");
     }
 
     long fixAlarmInsert(@Nullable ContentValues values) {

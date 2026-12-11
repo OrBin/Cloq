@@ -24,6 +24,7 @@ import androidx.core.view.HapticFeedbackConstantsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.best.deskclock.R;
+import com.best.deskclock.cloq.NextInstanceControls;
 import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.databinding.AlarmItemBinding;
 import com.best.deskclock.provider.Alarm;
@@ -55,6 +56,7 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
     private final Calendar mLocalCalendar = Calendar.getInstance();
     private final Context mContext;
     private final AlarmAdapter mAdapter;
+    private final NextInstanceControls mNextInstanceControls;
     private AlarmItemHolder mItemHolder;
 
     public int mItemPosition = 0;
@@ -66,6 +68,7 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         mContext = binding.getRoot().getContext();
         mBinding = binding;
         mAdapter = alarmAdapter;
+        mNextInstanceControls = new NextInstanceControls(itemView.findViewById(R.id.cloq_instance_controls));
 
         UiConfig.Screen screen = mAdapter.getScreen();
         UiConfig.Haptics haptics = mAdapter.getHaptics();
@@ -146,6 +149,7 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         bindRepeatText(alarm, alarmInstance);
         bindUpcomingDate(alarm, alarmInstance);
         bindPreemptiveDismissButton(alarm, alarmInstance);
+        mNextInstanceControls.bind(alarm);
         bindAlphaAnimation(alarm);
 
         itemView.setContentDescription(mBinding.digitalClock.getText() + " " + alarm.getLabelOrDefault(mContext));
