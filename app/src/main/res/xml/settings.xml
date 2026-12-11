@@ -38,6 +38,14 @@
             app:singleLineTitle="false" />
 
         <Preference
+            android:key="key_cloq_home_assistant"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/cloq_ha_title"
+            android:summary="@string/cloq_ha_summary"
+            android:icon="@drawable/ic_sync"
+            app:singleLineTitle="false" />
+
+        <Preference
             android:key="key_clock_settings"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/clock_settings"

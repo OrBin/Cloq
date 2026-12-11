@@ -37,6 +37,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AlarmAlertWakeLock;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.cloq.NextOccurrence;
+import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
@@ -177,6 +178,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         }
 
         updateNextAlarmInAlarmManager(context, nextAlarm);
+        HaSync.alarmChanged(context);
 
         // Important: Do not proceed if the user is locked (direct boot mode).
         // Updating widgets may fail because credential-protected storage
@@ -488,6 +490,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // Calculate the new snooze alarm time
         newAlarmTime.add(Calendar.MINUTE, snoozeMinutes);
 
+        Calendar snoozedAlarmTime = instance.getAlarmTime();
         // Update alarm state and new alarm time in db.
         SimpleDateFormat logFormat = new SimpleDateFormat("MM/dd/yyyy HH:mm:ss", Locale.US);
         LogUtils.i("Setting snoozed state to instance " + instance.mId + " for " + logFormat.format(newAlarmTime.getTime()));
@@ -526,6 +529,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Instance time changed, so find next alarm that will fire and notify system
         updateNextAlarm(context);
+        HaSync.recordEvent(context, HaSync.Event.SNOOZED, instance, snoozedAlarmTime, instance.getAlarmTime());
     }
 
     /**
@@ -688,6 +692,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
                                                      @NonNull AlarmInstance instance, boolean showToast) {
 
         final boolean wasPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
+        final boolean wasFiringOrSnoozed = instance.mAlarmState == AlarmInstance.FIRED_STATE
+            || instance.mAlarmState == AlarmInstance.SNOOZE_STATE;
         LogUtils.i("Deleting instance " + instance.mId
             + (wasPreDismissed ? " without updating parent alarm." : " and updating parent alarm."));
 
@@ -735,6 +741,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Instance is not valid anymore, so find next alarm that will fire and notify system
         updateNextAlarm(context);
+        if (wasFiringOrSnoozed) {
+            HaSync.recordEvent(context, HaSync.Event.DISMISSED, instance, instance.getAlarmTime(), null);
+        }
     }
 
     /**

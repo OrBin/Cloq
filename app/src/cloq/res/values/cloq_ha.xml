@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="cloq_ha_title">Home Assistant</string>
+    <string name="cloq_ha_summary">Share your next scheduled alarm and alarm events</string>
+    <string name="cloq_ha_enabled">Sync alarms to Home Assistant</string>
+    <string name="cloq_ha_connect">Connect</string>
+    <string name="cloq_ha_connection">Server</string>
+    <string name="cloq_ha_unconfigured">Set up a connection to your Home Assistant server</string>
+    <string name="cloq_ha_external_url">Home Assistant HTTPS URL</string>
+    <string name="cloq_ha_token">Long-lived access token</string>
+    <string name="cloq_ha_token_help">Create a long-lived access token in your Home Assistant profile. Cloq uses it once to register its device.</string>
+    <string name="cloq_ha_bad_url">Enter a Home Assistant server URL.</string>
+    <string name="cloq_ha_token_required">Enter your Home Assistant access token.</string>
+    <string name="cloq_ha_working">Connecting…</string>
+    <string name="cloq_ha_local">Local connection</string>
+    <string name="cloq_ha_local_off">Optional connection on your home Wi-Fi</string>
+    <string name="cloq_ha_local_url">Local server URL</string>
+    <string name="cloq_ha_ssid">Home Wi-Fi name</string>
+    <string name="cloq_ha_ssid_required">Enter the exact name of your home Wi-Fi network.</string>
+    <string name="cloq_ha_local_help">Enter both fields to use the local URL on that Wi-Fi. Clear both fields to use the HTTPS server URL everywhere.</string>
+    <string name="cloq_ha_local_configured">%1$s on %2$s</string>
+    <string name="cloq_ha_allow_wifi">Allow home Wi-Fi access</string>
+    <string name="cloq_ha_wifi_allowed">Cloq has permission to check your home Wi-Fi.</string>
+    <string name="cloq_ha_wifi_needed">Local sync needs precise location and background access to check the Wi-Fi name.</string>
+    <string name="cloq_ha_wifi_disclosure">Android treats your connected Wi-Fi name as location information. Cloq checks this name even when the app is closed so it can choose your local server URL. The Wi-Fi name stays on your phone.</string>
+    <string name="cloq_ha_wifi_background">In App info, open Permissions → Location and select Allow all the time. Keep Use precise location on.</string>
+    <string name="cloq_ha_lan_needed">Android also asks for permission to connect to your local network.</string>
+    <string name="cloq_ha_app_info">Open App info</string>
+    <string name="cloq_ha_continue">Continue</string>
+    <string name="cloq_ha_test">Send test</string>
+    <string name="cloq_ha_test_summary">Send the current next-alarm value</string>
+    <string name="cloq_ha_test_queued">Test queued. Check Last sync for the result.</string>
+    <string name="cloq_ha_test_pending">Test pending</string>
+    <string name="cloq_ha_last_sync">Last sync</string>
+    <string name="cloq_ha_never">No successful sync yet</string>
+    <string name="cloq_ha_last_result">%1$s\n%2$s</string>
+    <string name="cloq_ha_battery">Battery and alarm permissions</string>
+    <string name="cloq_ha_battery_exempt">Android battery optimization exemption granted.</string>
+    <string name="cloq_ha_battery_limited">Exclude Cloq from battery optimization for more reliable background sync.</string>
+    <string name="cloq_ha_background_restricted">Android reports restricted background activity.</string>
+    <string name="cloq_ha_data_saver">Data Saver can delay background sync.</string>
+    <string name="cloq_ha_exact_alarm">Allow alarms and reminders in Android settings.</string>
+    <string name="cloq_ha_samsung">Samsung battery settings</string>
+    <string name="cloq_ha_samsung_help">In App info → Battery, choose Unrestricted. In Settings → Battery → Background usage limits, remove Cloq from Sleeping and Deep sleeping apps and add it to Never sleeping apps.</string>
+    <string name="cloq_ha_http_error">Home Assistant returned HTTP %1$d. Check the server URL, token, or server access.</string>
+    <string name="cloq_ha_bad_registration">Home Assistant did not return a valid registration. Check that the Mobile App integration is enabled.</string>
+    <string name="cloq_ha_invalid_response">Home Assistant returned an unexpected response.</string>
+    <string name="cloq_ha_sensor_disabled">Enable the Cloq next-alarm sensor in Home Assistant.</string>
+    <string name="cloq_ha_reconnect">Reconnect Cloq to Home Assistant.</string>
+    <string name="cloq_ha_tls_error">Cloq could not verify the server’s HTTPS certificate.</string>
+    <string name="cloq_ha_network_error">Could not reach Home Assistant.</string>
+    <string name="cloq_ha_storage_error">Cloq could not save its Home Assistant connection.</string>
+</resources>

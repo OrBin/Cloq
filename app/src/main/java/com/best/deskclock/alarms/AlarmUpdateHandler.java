@@ -20,6 +20,7 @@ import androidx.core.view.HapticFeedbackConstantsCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.provider.Alarm;
@@ -184,6 +185,7 @@ public final class AlarmUpdateHandler {
                     );
                 }
 
+                HaSync.alarmChanged(mAppContext);
                 return;
             }
 

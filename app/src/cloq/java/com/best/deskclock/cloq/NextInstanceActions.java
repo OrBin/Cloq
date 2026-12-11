@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.alarms.AlarmVisualCache;
+import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
@@ -51,6 +52,7 @@ final class NextInstanceActions {
                 case SKIP -> {
                     instance.mCloqSkipped = true;
                     AlarmStateManager.setPreDismissState(context, prefs, instance, false);
+                    HaSync.recordEvent(context, HaSync.Event.SKIPPED, instance, instance.getAlarmTime(), null);
                 }
                 case UNDO_SKIP -> {
                     // Restore the skipped row first. If interrupted, its earlier time takes priority.
