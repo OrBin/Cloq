@@ -23,6 +23,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.TimeZone;
 
 public final class NextInstanceControls {
     private final View view;
@@ -31,6 +32,7 @@ public final class NextInstanceControls {
     private final Button move;
     private final Button revert;
     private int binding;
+    private long boundAlarmId;
 
     public NextInstanceControls(View view) {
         this.view = view;
@@ -42,6 +44,7 @@ public final class NextInstanceControls {
 
     public void bind(Alarm alarm) {
         int currentBinding = ++binding;
+        boundAlarmId = alarm.id;
         view.setVisibility(View.GONE);
         if (!alarm.enabled || alarm.lock) {
             return;
@@ -135,7 +138,7 @@ public final class NextInstanceControls {
             time[0] = hour;
             time[1] = minute;
             // Use UTC to display a selected wall time even if it falls in a DST gap on the selected date.
-            Calendar wallTime = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            Calendar wallTime = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
             wallTime.set(Calendar.HOUR_OF_DAY, hour);
             wallTime.set(Calendar.MINUTE, minute);
             clockFormat.setTimeZone(wallTime.getTimeZone());
@@ -166,15 +169,18 @@ public final class NextInstanceControls {
     private void apply(Alarm alarm, AlarmInstance instance, NextInstanceActions.Action action,
                        NextInstanceActions.TimeChoice timeChoice) {
         int currentBinding = binding;
-        skip.setEnabled(false);
-        move.setEnabled(false);
-        revert.setEnabled(false);
+        if (boundAlarmId == alarm.id) {
+            skip.setEnabled(false);
+            move.setEnabled(false);
+            revert.setEnabled(false);
+        }
+        Calendar expectedTime = instance.getAlarmTime();
         Context context = view.getContext();
         Context app = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             boolean applied;
             try {
-                applied = NextInstanceActions.apply(app, alarm.id, instance.mId, instance.getAlarmTime(), action, timeChoice);
+                applied = NextInstanceActions.apply(app, alarm.id, instance.mId, expectedTime, action, timeChoice);
             } catch (RuntimeException e) {
                 LogUtils.e("Could not change Cloq occurrence", e);
                 applied = false;
@@ -184,7 +190,7 @@ public final class NextInstanceControls {
                 if (!success) {
                     Toast.makeText(context, R.string.cloq_occurrence_changed, Toast.LENGTH_LONG).show();
                 }
-                if (binding == currentBinding) {
+                if (binding == currentBinding && boundAlarmId == alarm.id) {
                     skip.setEnabled(true);
                     move.setEnabled(true);
                     bind(alarm);

@@ -10,7 +10,7 @@
         android:id="@+id/cloq_occurrence_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="8dp"
+        android:paddingHorizontal="8dp"
         android:visibility="gone" />
 
     <LinearLayout

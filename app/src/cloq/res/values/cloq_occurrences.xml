@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="cloq_skip_next">Skip next</string>
     <string name="cloq_undo_skip">Undo skip</string>
     <string name="cloq_move_next">Change next time</string>
