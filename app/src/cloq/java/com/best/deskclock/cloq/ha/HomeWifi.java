@@ -2,7 +2,6 @@
 package com.best.deskclock.cloq.ha;
 
 import android.Manifest;
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
@@ -15,6 +14,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -66,7 +66,7 @@ final class HomeWifi {
         }
     }
 
-    @TargetApi(31)
+    @RequiresApi(31)
     private static Network networkWithSsid(ConnectivityManager manager, String homeSsid) {
         CountDownLatch connected = new CountDownLatch(1);
         AtomicReference<Network> match = new AtomicReference<>();

@@ -4,7 +4,7 @@ Cloq is a modified build of [BlackyHawky Clock](https://github.com/BlackyHawky/C
 
 ## Install and connect
 
-Build with Android SDK 37.0, Build-Tools 36.0.0, and a JDK supported by the Gradle wrapper. From the repository root:
+Build with Android SDK 37.0, Build-Tools 36.0.0, and a JDK supported by the Gradle wrapper. Run the build and tests from the repository root.
 
 ```sh
 bash gradlew :app:assembleCloqDebug :app:testCloqDebugUnitTest
@@ -45,7 +45,7 @@ Cloq also sends `cloq_alarm_started`, `cloq_alarm_snoozed`, `cloq_alarm_dismisse
 ## Galaxy S25 Ultra and Home Assistant checklist
 
 - [ ] Install Cloq alongside upstream Clock. Confirm both appear separately. On a fresh Cloq install, confirm Home Assistant sync is off and creating alarms works with networking disabled.
-- [ ] In **Settings → Home Assistant → Battery and alarm permissions**, confirm that Android grants the battery optimization exemption. In Samsung **App info → Battery**, select **Unrestricted**. Under **Settings → Battery → Background usage limits**, remove Cloq from Sleeping and Deep sleeping apps and add it to Never sleeping apps if One UI offers the option.
+- [ ] In **Settings → Home Assistant → Battery and alarm permissions**, confirm that Android grants the battery optimization exemption. In Samsung **App info → Battery**, select **Unrestricted**. Under **Settings → Battery → Background usage limits**, remove Cloq from Sleeping and Deep sleeping apps and add it to Never sleeping apps if One UI offers the option. [Samsung background usage limits](https://developer.samsung.com/mobile/app-management.html)
 - [ ] Create a repeating alarm several minutes out. Tap **Skip next**. Verify the card shows the skipped date, the next eligible date is reported, and the skipped alarm stays silent. Repeat with **Undo skip** before the scheduled time and verify the alarm rings. Repeat with a one-time, delete-after-use alarm.
 - [ ] Move a repeating alarm earlier, then tap **Revert** while its normal time is in the future. Check the card, notification, and next-alarm widget. Move it again and let it ring, then dismiss it. Confirm it rings once and resumes its regular schedule on the following eligible date. Test moving an alarm across midnight by selecting the explicit date.
 - [ ] With the connection configured, check that creation, a label-only edit, a time edit, enable, disable, delete, skip, undo, change, and revert appear on the HA entity. Make several changes within five seconds and verify HA receives the final value. Disable the last alarm and confirm the timestamp clears.
@@ -66,7 +66,7 @@ git rebase upstream/main
 bash gradlew :app:testCloqDebugUnitTest :app:assembleCloqDebug :app:assembleCloqRelease
 ```
 
-Most Cloq code and UI resources are in `app/src/cloq`, with tests in `app/src/testCloq`. Check these integration points when resolving changes:
+Most Cloq code and UI resources are in `app/src/cloq`, with tests in `app/src/testCloq`. When resolving changes, check these integration points.
 
 - Gradle flavor and package identity. Verify the app labels, provider authority, network permissions, and on-demand WorkManager initialization in the merged manifest.
 - Alarm database migration and `AlarmInstance` columns. Cloq adds its occurrence fields in schema version 33. If upstream reuses that version, allocate a new version and account for both upstream databases and previously installed Cloq databases. Check existing columns before adding them, then test upgrading a previous Cloq APK with pending occurrence changes.
@@ -79,4 +79,4 @@ Build a release APK or Play bundle from the exact source commit you intend to di
 
 Cloq has no analytics. If Home Assistant sync is enabled, Cloq sends alarm data and registration metadata to the server the user configures. The server URLs, Wi-Fi name, and webhook credential are encrypted using the Android Keystore. Cloq uses location permission only to read the connected Wi-Fi name for optional local routing. It does not collect or send coordinates or Wi-Fi names.
 
-Google Play requires a background-location declaration and review for this behavior. Use the in-app disclosure and make the privacy information available from the listing. Play review and phone verification are separate from building the signed release.
+Google Play requires a background-location declaration and review for this behavior. Use the in-app disclosure and make the privacy information available from the listing. Play review and phone verification are separate from building the signed release. [Google Play background location requirements](https://support.google.com/googleplay/android-developer/answer/9799150?hl=en)

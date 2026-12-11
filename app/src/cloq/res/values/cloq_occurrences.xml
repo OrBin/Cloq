@@ -9,5 +9,5 @@
     <string name="cloq_moved_date">Next %1$s · normally %2$s</string>
     <string name="cloq_occurrence_changed">This occurrence has changed or the selected time has passed.</string>
     <string name="cloq_pick_valid_time">Choose a time in the future and before the following occurrence. Times skipped by a clock change are unavailable.</string>
-    <string name="cloq_occurrence_timezone">Time zone: %1$s</string>
+    <string name="cloq_occurrence_timezone">Times are in %1$s.</string>
 </resources>
