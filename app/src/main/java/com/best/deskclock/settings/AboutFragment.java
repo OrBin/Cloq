@@ -358,7 +358,7 @@ public class AboutFragment extends BaseSettingsScreenFragment
                 messageId = R.string.features_dialog_message;
             }
             case KEY_ABOUT_VIEW_ON_GITHUB -> {
-                link = "https://github.com/BlackyHawky/Clock";
+                link = "https://github.com/OrBin/Clock";
                 iconId = R.drawable.ic_about_github;
                 titleId = R.string.about_github_link;
                 messageId = R.string.github_dialog_message;
@@ -419,7 +419,7 @@ public class AboutFragment extends BaseSettingsScreenFragment
 
     private void setupPreferences() {
         mTitlePref.setTitle(Utils.getStringResByBuildType(
-            R.string.app_label, R.string.app_label_debug, R.string.app_label_nightly)
+            R.string.cloq_app_name, R.string.cloq_app_name_debug, R.string.cloq_app_name_nightly)
         );
 
         if (BuildConfig.IS_DEBUG_BUILD) {

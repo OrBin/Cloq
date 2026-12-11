@@ -3,6 +3,11 @@
 **Clock** is a customizable, privacy‑first, open-source clock app inspired by AOSP Clock.  
 It combines modern design, powerful features, and transparency — giving you full control over your time.
 
+## Cloq fork
+
+Cloq adds reversible controls for the next alarm occurrence and optional Home Assistant sync.
+See [Cloq setup, testing, and release notes](FORK.md).
+
 # 📑 Table of Contents
 
 - [Download](#-download)
