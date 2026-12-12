@@ -542,7 +542,8 @@ public class AlarmUtils {
     }
 
     public static String formatTimeRemainingUntilNextAlarm(@NonNull Context context, long delta) {
-        return formatTimeRemaining(context, delta, R.array.time_remaining_until_next_alarm_set);
+        String remaining = formatTimeRemaining(context, delta, R.array.time_remaining_until_next_alarm_set);
+        return delta < DateUtils.MINUTE_IN_MILLIS ? remaining : context.getString(R.string.cloq_in_time, remaining);
     }
 
     @VisibleForTesting

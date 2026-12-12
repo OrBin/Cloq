@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="cloq_skip_next">דלג על הבא</string>
+    <string name="cloq_undo_skip">ביטול דילוג</string>
+    <string name="cloq_move_next">שינוי מועד הצלצול הבא</string>
+    <string name="cloq_revert_next">חזרה למועד הרגיל</string>
+    <string name="cloq_save_next_time">שמירת המועד</string>
+    <string name="cloq_change_next_date">שינוי התאריך מ־%1$s</string>
+    <string name="cloq_alarm_options">אפשרויות שעון מעורר</string>
+    <string name="cloq_edit_alarm">עריכת שעון מעורר</string>
+    <string name="cloq_toggle_alarm">הפעלה או כיבוי של %1$s</string>
+    <string name="cloq_no_alarm_scheduled">לא מתוזמן צלצול</string>
+    <string name="cloq_next_date">הצלצול הבא %1$s</string>
+    <string name="cloq_in_time">בעוד %1$s</string>
+    <string name="cloq_skipped_date">דילוג על %1$s</string>
+    <string name="cloq_moved_date">הצלצול הבא %1$s · בדרך כלל %2$s</string>
+    <string name="cloq_occurrence_changed">מועד הצלצול השתנה או שהמועד שנבחר כבר עבר.</string>
+    <string name="cloq_pick_valid_time">יש לבחור שעה עתידית לפני המועד הרגיל הבא. אי אפשר לבחור שעה שדולגה במעבר לשעון קיץ.</string>
+    <string name="cloq_occurrence_timezone">אזור הזמן הוא %1$s.</string>
+</resources>

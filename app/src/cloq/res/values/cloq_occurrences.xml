@@ -5,6 +5,15 @@
     <string name="cloq_undo_skip">Undo skip</string>
     <string name="cloq_move_next">Change next time</string>
     <string name="cloq_revert_next">Revert</string>
+    <string name="cloq_save_next_time">Save next time</string>
+    <string name="cloq_change_next_date">Change date from %1$s</string>
+    <string name="cloq_alarm_options">Alarm options</string>
+    <string name="cloq_edit_alarm">Edit alarm</string>
+    <string name="cloq_toggle_alarm">Enable or disable %1$s</string>
+    <string name="cloq_no_alarm_scheduled">None scheduled</string>
+    <string name="cloq_next_date">Next %1$s</string>
+    <string name="cloq_in_time">In %1$s</string>
+    <string name="cloq_status_two_lines" translatable="false">%1$s\n%2$s</string>
     <string name="cloq_skipped_date">Skipped %1$s</string>
     <string name="cloq_moved_date">Next %1$s · normally %2$s</string>
     <string name="cloq_occurrence_changed">This occurrence has changed or the selected time has passed.</string>

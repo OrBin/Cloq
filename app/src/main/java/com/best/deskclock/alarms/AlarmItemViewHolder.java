@@ -16,7 +16,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.text.format.DateUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -32,12 +31,10 @@ import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.uidata.UiConfig;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.AnimatorUtils;
-import com.best.deskclock.utils.FormattedTextUtils;
 import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.TimeZone;
 
@@ -70,8 +67,9 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         mAdapter = alarmAdapter;
         mNextInstanceControls = new NextInstanceControls(itemView.findViewById(R.id.cloq_instance_controls));
 
+        mBinding.cloqAlarmMenu.setOnClickListener(mNextInstanceControls::showMenu);
+
         UiConfig.Screen screen = mAdapter.getScreen();
-        UiConfig.Haptics haptics = mAdapter.getHaptics();
 
         itemView.setOnClickListener(v -> {
             long elapsedRealtime = Utils.elapsedRealtime();
@@ -111,19 +109,12 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
 
         // Preemptive dismiss button handler
         mBinding.preemptiveDismissButton.setBackground(ThemeUtils.pillRippleDrawable(mContext, screen.metrics(), Color.TRANSPARENT));
-        mBinding.preemptiveDismissButton.setOnClickListener(v -> {
-            final AlarmInstance alarmInstance = mItemHolder.getAlarmInstance();
-            if (alarmInstance != null) {
-                Utils.performHapticFeedback(v, haptics.isVibrationsEnabled(), HapticFeedbackConstantsCompat.VIRTUAL_KEY);
-                mItemHolder.getAlarmTimeClickHandler().dismissAlarmInstance(mItemHolder, alarmInstance);
-            }
-        });
     }
 
     public void applySettings() {
         UiConfig.Fonts currentFonts = mAdapter.getFonts();
 
-        mBinding.upcomingDate.setTypeface(currentFonts.general());
+        mBinding.cloqInstanceControls.cloqOccurrenceStatus.setTypeface(currentFonts.general());
         mBinding.preemptiveDismissButton.setTypeface(currentFonts.bold());
     }
 
@@ -147,9 +138,9 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         bindLockAlarm(alarm);
         bindOnOffSwitch(alarm);
         bindRepeatText(alarm, alarmInstance);
-        bindUpcomingDate(alarm, alarmInstance);
-        bindPreemptiveDismissButton(alarm, alarmInstance);
-        mNextInstanceControls.bind(alarm);
+        Runnable menuDismiss = bindPreemptiveDismiss(alarm, alarmInstance);
+        mNextInstanceControls.bind(alarm,
+            () -> itemHolder.getAlarmTimeClickHandler().displayBottomSheetDialog(alarm, false), menuDismiss);
         bindAlphaAnimation(alarm);
 
         itemView.setContentDescription(mBinding.digitalClock.getText() + " " + alarm.getLabelOrDefault(mContext));
@@ -215,6 +206,8 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
 
         mBinding.onOffButton.setOnCheckedChangeListener(null);
         mBinding.onOffButton.setChecked(alarm.enabled);
+        mBinding.onOffButton.setContentDescription(mContext.getString(R.string.cloq_toggle_alarm,
+            alarm.getLabelOrDefault(mContext)));
         mBinding.onOffButton.setOnCheckedChangeListener((compoundButton, checked) -> {
             mItemHolder.getAlarmTimeClickHandler().setAlarmEnabled(mItemHolder.item, checked);
             if (checked) {
@@ -240,6 +233,7 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         mBinding.digitalClock.configure(is24HourMode, format12, format24);
 
         mBinding.digitalClock.setTypeface(alarmFont);
+        mBinding.digitalClock.applyUserPreferredTextSizeSp(36);
 
         mBinding.digitalClock.setTime(alarm.hour, alarm.minutes);
     }
@@ -313,69 +307,28 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         }
     }
 
-    private void bindUpcomingDate(@NonNull Alarm alarm, @Nullable AlarmInstance alarmInstance) {
-        if (alarmInstance == null || !alarm.enabled || !alarm.daysOfWeek.isRepeating()) {
-            mBinding.upcomingDate.setVisibility(GONE);
-            mBinding.digitalClock.applyUserPreferredTextSizeSp(48);
-            return;
+    @Nullable
+    private Runnable bindPreemptiveDismiss(@NonNull Alarm alarm, @Nullable AlarmInstance instance) {
+        mBinding.preemptiveDismissButton.setVisibility(GONE);
+        if (instance == null || !mAdapter.getStateProvider().canPreemptivelyDismiss(alarm)
+                || (AlarmVisualCache.isDismissed(alarm.id) && !mAdapter.getStateProvider().isDismissButtonDisplayed())) {
+            return null;
         }
 
-        Calendar nextAlarmTime = alarm.getNextAlarmTimeCalendar(alarmInstance);
-
-        mLocalCalendar.setTimeZone(alarm.getTimeZone());
-        mLocalCalendar.setTimeInMillis(Utils.currentTimeMillis());
-
-        Calendar today = (Calendar) mLocalCalendar.clone();
-        today.set(Calendar.HOUR_OF_DAY, 0);
-        today.set(Calendar.MINUTE, 0);
-        today.set(Calendar.SECOND, 0);
-        today.set(Calendar.MILLISECOND, 0);
-
-        Calendar targetDay = (Calendar) nextAlarmTime.clone();
-        targetDay.set(Calendar.HOUR_OF_DAY, 0);
-        targetDay.set(Calendar.MINUTE, 0);
-        targetDay.set(Calendar.SECOND, 0);
-        targetDay.set(Calendar.MILLISECOND, 0);
-
-        long diffInMillis = targetDay.getTimeInMillis() - today.getTimeInMillis();
-        long diffInDays = Math.round((double) diffInMillis / DateUtils.DAY_IN_MILLIS);
-
-        if (diffInDays < 6) {
-            mBinding.upcomingDate.setVisibility(GONE);
-            mBinding.digitalClock.applyUserPreferredTextSizeSp(48);
-            return;
+        AlarmItemHolder holder = mItemHolder;
+        Runnable dismiss = () -> holder.getAlarmTimeClickHandler().dismissAlarmInstance(holder, instance);
+        if (alarm.instanceState != AlarmInstance.SNOOZE_STATE && AlarmVisualCache.getSnoozedAlarm(alarm.id) == null) {
+            return dismiss;
         }
 
-        boolean isDifferentYear = mLocalCalendar.get(Calendar.YEAR) != nextAlarmTime.get(Calendar.YEAR);
-        SimpleDateFormat simpleDateFormat = mAdapter.getDateFormat(alarm.getTimeZone(), isDifferentYear);
-        String formattedDate = simpleDateFormat.format(nextAlarmTime.getTime());
-
-        mBinding.upcomingDate.setText(FormattedTextUtils.capitalizeFirstLetter(formattedDate, mAdapter.getDateFormat().locale()));
-        mBinding.upcomingDate.setVisibility(VISIBLE);
-
-        boolean hasLabel = alarm.label != null && !alarm.label.isEmpty();
-        mBinding.digitalClock.applyUserPreferredTextSizeSp(hasLabel ? 32 : 48);
-    }
-
-    private void bindPreemptiveDismissButton(@NonNull Alarm alarm, @Nullable AlarmInstance alarmInstance) {
-        if (AlarmVisualCache.isDismissed(alarm.id) && !mAdapter.getStateProvider().isDismissButtonDisplayed()) {
-            mBinding.preemptiveDismissButton.setVisibility(GONE);
-            return;
-        }
-
-        final boolean canBind = mAdapter.getStateProvider().canPreemptivelyDismiss(alarm) && alarmInstance != null;
-
-        if (!canBind) {
-            mBinding.preemptiveDismissButton.setVisibility(GONE);
-            return;
-        }
-
-        final String dismissText = alarm.isDeleteAfterUse()
-            ? mContext.getString(R.string.alarm_alert_dismiss_and_delete_text_button)
-            : mContext.getString(R.string.alarm_alert_dismiss_text);
-
-        mBinding.preemptiveDismissButton.setText(dismissText);
+        mBinding.preemptiveDismissButton.setText(alarm.isDeleteAfterUse()
+            ? R.string.alarm_alert_dismiss_and_delete_text_button : R.string.alarm_alert_dismiss_text);
         mBinding.preemptiveDismissButton.setVisibility(VISIBLE);
+        mBinding.preemptiveDismissButton.setOnClickListener(view -> {
+            Utils.performHapticFeedback(view, mAdapter.getHaptics().isVibrationsEnabled(), HapticFeedbackConstantsCompat.VIRTUAL_KEY);
+            dismiss.run();
+        });
+        return null;
     }
 
     private void bindAlphaAnimation(@NonNull Alarm alarm) {

@@ -2,60 +2,78 @@
 package com.best.deskclock.cloq;
 
 import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.Context;
 import android.text.format.DateFormat;
+import android.text.format.DateUtils;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.TimePicker;
 import android.widget.Toast;
+
+import androidx.appcompat.widget.PopupMenu;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.LogUtils;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Locale;
-import java.util.TimeZone;
 
 public final class NextInstanceControls {
     private final View view;
     private final TextView status;
     private final Button skip;
-    private final Button move;
-    private final Button revert;
+    private final Runnable tick = this::render;
+    private Alarm alarm;
+    private Runnable edit;
+    private Runnable dismiss;
+    private NextInstanceActions.Options options;
     private int binding;
-    private long boundAlarmId;
+    private boolean applying;
 
     public NextInstanceControls(View view) {
         this.view = view;
         status = view.findViewById(R.id.cloq_occurrence_status);
         skip = view.findViewById(R.id.cloq_skip_button);
-        move = view.findViewById(R.id.cloq_move_button);
-        revert = view.findViewById(R.id.cloq_revert_button);
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                render();
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                view.removeCallbacks(tick);
+            }
+        });
     }
 
-    public void bind(Alarm alarm) {
+    public void bind(Alarm alarm, Runnable edit, Runnable dismiss) {
         int currentBinding = ++binding;
-        boundAlarmId = alarm.id;
-        view.setVisibility(View.GONE);
-        if (!alarm.enabled || alarm.lock) {
+        this.alarm = alarm;
+        this.edit = edit;
+        this.dismiss = dismiss;
+        options = null;
+        applying = false;
+        render();
+        if (!alarm.enabled) {
             return;
         }
+
         Context context = view.getContext();
         AppExecutors.getDiskIO().execute(() -> {
             try {
-                NextInstanceActions.Options options = NextInstanceActions.options(context.getContentResolver(), alarm.id);
+                NextInstanceActions.Options loaded = NextInstanceActions.options(context.getContentResolver(), alarm.id);
                 AppExecutors.getMainThread().post(() -> {
                     if (binding == currentBinding) {
-                        render(alarm, options);
+                        options = loaded;
+                        render();
                     }
                 });
             } catch (RuntimeException e) {
@@ -64,115 +82,152 @@ public final class NextInstanceControls {
         });
     }
 
-    private void render(Alarm alarm, NextInstanceActions.Options options) {
-        AlarmInstance skipped = options.skipped();
-        AlarmInstance next = options.upcoming();
-        if (skipped == null && next == null) {
+    public void showMenu(View anchor) {
+        Alarm selected = alarm;
+        if (selected == null) {
             return;
         }
-
-        Context context = view.getContext();
-        view.setVisibility(View.VISIBLE);
-        skip.setEnabled(true);
-        move.setEnabled(true);
-        if (skipped != null) {
-            status.setText(context.getString(R.string.cloq_skipped_date, format(context, skipped.getAlarmTime())));
-            status.setVisibility(View.VISIBLE);
-            skip.setText(R.string.cloq_undo_skip);
-            skip.setOnClickListener(v -> apply(alarm, skipped, NextInstanceActions.Action.UNDO_SKIP, null));
-            move.setVisibility(View.GONE);
-            revert.setVisibility(View.GONE);
-            return;
+        PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
+        addAction(popup, R.string.cloq_edit_alarm, edit);
+        Calendar now = DataModel.getDataModel().getCalendar();
+        if (selected.enabled && !selected.lock && !applying && options != null) {
+            AlarmInstance skipped = future(options.skipped(), now);
+            AlarmInstance next = future(options.upcoming(), now);
+            if (skipped != null) {
+                addAction(popup, R.string.cloq_undo_skip, () ->
+                    apply(selected, skipped, NextInstanceActions.Action.UNDO_SKIP, null));
+            } else if (next != null) {
+                addAction(popup, R.string.cloq_move_next, () -> showPicker(selected, next));
+                if (next.mCloqOriginalWallTime != 0 && NextOccurrence.original(next).after(now)) {
+                    addAction(popup, R.string.cloq_revert_next, () ->
+                        apply(selected, next, NextInstanceActions.Action.REVERT, null));
+                }
+                addAction(popup, R.string.cloq_skip_next, () ->
+                    apply(selected, next, NextInstanceActions.Action.SKIP, null));
+            }
         }
-
-        Calendar original = NextOccurrence.original(next);
-        boolean modified = next.mCloqOriginalWallTime != 0;
-        status.setVisibility(modified ? View.VISIBLE : View.GONE);
-        if (modified) {
-            status.setText(context.getString(R.string.cloq_moved_date, format(context, next.getAlarmTime()),
-                format(context, original)));
+        if (dismiss != null) {
+            addAction(popup, selected.isDeleteAfterUse()
+                ? R.string.alarm_alert_dismiss_and_delete_text : R.string.alarm_alert_dismiss_text, dismiss);
         }
-        skip.setText(R.string.cloq_skip_next);
-        skip.setOnClickListener(v -> apply(alarm, next, NextInstanceActions.Action.SKIP, null));
-        move.setVisibility(View.VISIBLE);
-        move.setText(R.string.cloq_move_next);
-        move.setOnClickListener(v -> showPicker(alarm, next));
-        revert.setVisibility(modified ? View.VISIBLE : View.GONE);
-        revert.setEnabled(original.after(DataModel.getDataModel().getCalendar()));
-        revert.setText(R.string.cloq_revert_next);
-        revert.setOnClickListener(v -> apply(alarm, next, NextInstanceActions.Action.REVERT, null));
+        popup.show();
     }
 
-    private void showPicker(Alarm alarm, AlarmInstance instance) {
+    private static void addAction(PopupMenu popup, int title, Runnable action) {
+        popup.getMenu().add(title).setOnMenuItemClickListener(item -> {
+            action.run();
+            return true;
+        });
+    }
+
+    private void render() {
+        view.removeCallbacks(tick);
+        if (options == null) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        Calendar now = DataModel.getDataModel().getCalendar();
+        AlarmInstance skipped = future(options.skipped(), now);
+        AlarmInstance next = future(options.upcoming(), now);
+        if (skipped == null && next == null) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+
+        view.setVisibility(View.VISIBLE);
+        skip.setVisibility(alarm.lock ? View.GONE : View.VISIBLE);
+        skip.setEnabled(!applying);
+        Alarm selected = alarm;
+        Context context = view.getContext();
+        if (skipped != null) {
+            String skippedText = context.getString(R.string.cloq_skipped_date,
+                AlarmUtils.getFormattedTime(context, skipped.getAlarmTime()));
+            status.setText(next == null ? skippedText : context.getString(R.string.cloq_status_two_lines, skippedText,
+                context.getString(R.string.cloq_next_date, AlarmUtils.getFormattedTime(context, next.getAlarmTime()))));
+            skip.setText(R.string.cloq_undo_skip);
+            skip.setOnClickListener(v -> apply(selected, skipped, NextInstanceActions.Action.UNDO_SKIP, null));
+        } else {
+            Calendar nextTime = next.getAlarmTime();
+            String nextText = AlarmUtils.getFormattedTime(context, nextTime);
+            String schedule = next.mCloqOriginalWallTime != 0
+                ? context.getString(R.string.cloq_moved_date, nextText, AlarmUtils.getFormattedTime(context, NextOccurrence.original(next)))
+                : nextText;
+            String remaining = AlarmUtils.formatTimeRemainingUntilNextAlarm(context,
+                nextTime.getTimeInMillis() - now.getTimeInMillis());
+            status.setText(context.getString(R.string.cloq_status_two_lines, schedule, remaining));
+            skip.setText(R.string.cloq_skip_next);
+            skip.setOnClickListener(v -> apply(selected, next, NextInstanceActions.Action.SKIP, null));
+        }
+        if (view.isAttachedToWindow()) {
+            long delay = DateUtils.MINUTE_IN_MILLIS - (now.getTimeInMillis() % DateUtils.MINUTE_IN_MILLIS);
+            view.postDelayed(tick, delay);
+        }
+    }
+
+    private static AlarmInstance future(AlarmInstance instance, Calendar now) {
+        return instance != null && instance.getAlarmTime().after(now) ? instance : null;
+    }
+
+    private void showPicker(Alarm selected, AlarmInstance instance) {
         Context context = view.getContext();
         Calendar date = instance.getAlarmTime();
-        int[] time = {date.get(Calendar.HOUR_OF_DAY), date.get(Calendar.MINUTE)};
-        LinearLayout fields = new LinearLayout(context);
-        fields.setOrientation(LinearLayout.VERTICAL);
-        int inset = Math.round(24 * context.getResources().getDisplayMetrics().density);
-        fields.setPadding(inset, 0, inset, 0);
-        TextView zone = new TextView(context);
+        View fields = LayoutInflater.from(context).inflate(R.layout.cloq_next_time_picker, null);
+        TimePicker time = fields.findViewById(R.id.cloq_next_time);
+        time.setIs24HourView(DateFormat.is24HourFormat(context));
+        time.setHour(date.get(Calendar.HOUR_OF_DAY));
+        time.setMinute(date.get(Calendar.MINUTE));
+
+        TextView zone = fields.findViewById(R.id.cloq_next_time_zone);
         zone.setText(context.getString(R.string.cloq_occurrence_timezone, date.getTimeZone().getID()));
-        fields.addView(zone);
-        Button dateButton = new MaterialButton(context);
-        Button timeButton = new MaterialButton(context);
-        fields.addView(dateButton);
-        fields.addView(timeButton);
+        Button dateButton = fields.findViewById(R.id.cloq_next_date);
 
         java.text.DateFormat dayFormat = DateFormat.getLongDateFormat(context);
         dayFormat.setTimeZone(date.getTimeZone());
-        dateButton.setText(dayFormat.format(date.getTime()));
+        date.set(Calendar.HOUR_OF_DAY, 12);
+        Runnable showDate = () -> {
+            String formatted = dayFormat.format(date.getTime());
+            dateButton.setText(formatted);
+            dateButton.setContentDescription(context.getString(R.string.cloq_change_next_date, formatted));
+        };
+        showDate.run();
         dateButton.setOnClickListener(v -> new DatePickerDialog(context, (picker, year, month, day) -> {
-            date.set(Calendar.DAY_OF_MONTH, 1);
-            date.set(Calendar.YEAR, year);
-            date.set(Calendar.MONTH, month);
-            date.set(Calendar.DAY_OF_MONTH, day);
-            dateButton.setText(dayFormat.format(date.getTime()));
+            date.set(year, month, day);
+            showDate.run();
         }, date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH)).show());
-
-        java.text.DateFormat clockFormat = DateFormat.getTimeFormat(context);
-        clockFormat.setTimeZone(date.getTimeZone());
-        Calendar clockDisplay = (Calendar) date.clone();
-        timeButton.setText(clockFormat.format(clockDisplay.getTime()));
-        timeButton.setOnClickListener(v -> new TimePickerDialog(context, (picker, hour, minute) -> {
-            time[0] = hour;
-            time[1] = minute;
-            // Use UTC to display a selected wall time even if it falls in a DST gap on the selected date.
-            Calendar wallTime = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-            wallTime.set(Calendar.HOUR_OF_DAY, hour);
-            wallTime.set(Calendar.MINUTE, minute);
-            clockFormat.setTimeZone(wallTime.getTimeZone());
-            timeButton.setText(clockFormat.format(wallTime.getTime()));
-        }, time[0], time[1], DateFormat.is24HourFormat(context)).show());
 
         var dialog = new MaterialAlertDialogBuilder(context)
             .setTitle(R.string.cloq_move_next)
             .setView(fields)
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok, null)
+            .setPositiveButton(R.string.cloq_save_next_time, null)
             .show();
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            time.clearFocus();
+            int hour = time.getHour();
+            int minute = time.getMinute();
             int year = date.get(Calendar.YEAR);
             int month = date.get(Calendar.MONTH);
             int day = date.get(Calendar.DAY_OF_MONTH);
-            Calendar chosen = NextOccurrence.chosenTime(alarm.getTimeZone(), year, month, day, time[0], time[1]);
-            if (!NextOccurrence.canMove(alarm, instance, chosen, DataModel.getDataModel().getCalendar())) {
+            Calendar chosen = NextOccurrence.chosenTime(selected.getTimeZone(), year, month, day, hour, minute);
+            if (!NextOccurrence.canMove(selected, instance, chosen, DataModel.getDataModel().getCalendar())) {
                 Toast.makeText(context, R.string.cloq_pick_valid_time, Toast.LENGTH_LONG).show();
                 return;
             }
-            apply(alarm, instance, NextInstanceActions.Action.MOVE,
-                new NextInstanceActions.TimeChoice(year, month, day, time[0], time[1]));
+            apply(selected, instance, NextInstanceActions.Action.MOVE,
+                new NextInstanceActions.TimeChoice(year, month, day, hour, minute));
             dialog.dismiss();
         });
     }
 
-    private void apply(Alarm alarm, AlarmInstance instance, NextInstanceActions.Action action,
+    private void apply(Alarm selected, AlarmInstance instance, NextInstanceActions.Action action,
                        NextInstanceActions.TimeChoice timeChoice) {
         int currentBinding = binding;
-        if (boundAlarmId == alarm.id) {
+        if (alarm.id == selected.id) {
+            if (applying) {
+                return;
+            }
+            applying = true;
             skip.setEnabled(false);
-            move.setEnabled(false);
-            revert.setEnabled(false);
         }
         Calendar expectedTime = instance.getAlarmTime();
         Context context = view.getContext();
@@ -180,7 +235,7 @@ public final class NextInstanceControls {
         AppExecutors.getDiskIO().execute(() -> {
             boolean applied;
             try {
-                applied = NextInstanceActions.apply(app, alarm.id, instance.mId, expectedTime, action, timeChoice);
+                applied = NextInstanceActions.apply(app, selected.id, instance.mId, expectedTime, action, timeChoice);
             } catch (RuntimeException e) {
                 LogUtils.e("Could not change Cloq occurrence", e);
                 applied = false;
@@ -190,20 +245,10 @@ public final class NextInstanceControls {
                 if (!success) {
                     Toast.makeText(context, R.string.cloq_occurrence_changed, Toast.LENGTH_LONG).show();
                 }
-                if (binding == currentBinding && boundAlarmId == alarm.id) {
-                    skip.setEnabled(true);
-                    move.setEnabled(true);
-                    bind(alarm);
+                if (binding == currentBinding && alarm.id == selected.id) {
+                    bind(selected, edit, dismiss);
                 }
             });
         });
-    }
-
-    private static String format(Context context, Calendar time) {
-        Locale locale = Locale.getDefault();
-        String skeleton = DateFormat.is24HourFormat(context) ? "EEE MMM d HHmm" : "EEE MMM d hm";
-        SimpleDateFormat format = new SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale);
-        format.setTimeZone(time.getTimeZone());
-        return format.format(time.getTime());
     }
 }

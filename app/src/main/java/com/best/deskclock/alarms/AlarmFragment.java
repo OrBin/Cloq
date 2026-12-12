@@ -38,7 +38,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.GestureDetector;
@@ -203,9 +202,8 @@ public final class AlarmFragment extends DeskClockFragment
                 long delta = mNextAlarmTimeInMillis - currentTime;
 
                 if (delta > 0) {
-                    String remainingTime = AlarmUtils.formatTimeRemainingUntilNextAlarm(requireContext(), delta);
-
-                    mBinding.timeRemainingUntilNextAlarmText.setText(remainingTime);
+                    mBinding.timeRemainingUntilNextAlarmText.setText(
+                        AlarmUtils.formatTimeRemainingUntilNextAlarm(requireContext(), delta));
 
                     long delay = 60000 - (currentTime % 60000);
                     mBinding.timeRemainingUntilNextAlarmText.postDelayed(this, delay);
@@ -417,11 +415,6 @@ public final class AlarmFragment extends DeskClockFragment
             }
         }
 
-        String datePattern = DateFormat.getBestDateTimePattern(getLocale(), getString(R.string.abbrev_wday_month_day_no_year));
-        String datePatternWithYear = DateFormat.getBestDateTimePattern(getLocale(), getString(R.string.abbrev_wday_month_day_with_year));
-
-        UiConfig.DateFormat dateConfig = new UiConfig.DateFormat(getLocale(), datePattern, datePatternWithYear);
-
         mBinding.alarmVolumeWarningBanner.volumeWarningText.setTypeface(getGeneralBoldTypeface());
         mBinding.alarmVolumeWarningBanner.volumeWarningButton.setTypeface(getGeneralBoldTypeface());
 
@@ -444,7 +437,7 @@ public final class AlarmFragment extends DeskClockFragment
             TypedValue.COMPLEX_UNIT_SP
         );
 
-        mItemAdapter = new AlarmAdapter(requireContext(), getFontsConfig(), dateConfig, getScreenConfig(), getCardStyleConfig(),
+        mItemAdapter = new AlarmAdapter(requireContext(), getFontsConfig(), getLocale(), getScreenConfig(), getCardStyleConfig(),
             getHapticsConfig(), mWeekdayOrder, mStatusIconsToDisplay, mIs24HourFormat, new AlarmAdapter.AlarmStateProvider() {
                 @Override
                 public boolean isRepeatDayStyleEnabled(long alarmId) {
@@ -788,16 +781,18 @@ public final class AlarmFragment extends DeskClockFragment
                 }
 
                 // Get the next scheduled alarm time for each item
-                Calendar t1 = h1.item.getSortableNextAlarmTime(requireContext(), h1.getAlarmInstance(), now);
-                Calendar t2 = h2.item.getSortableNextAlarmTime(requireContext(), h2.getAlarmInstance(), now);
-
-                // Both alarms have valid upcoming times: compare them chronologically
-                return Long.compare(t1.getTimeInMillis(), t2.getTimeInMillis());
+                return Long.compare(sortableNextTime(h1, now), sortableNextTime(h2, now));
             });
         }
 
         // Apply the final list to the adapter
         setAdapterItems(itemHolders, Utils.elapsedRealtime());
+    }
+
+    private long sortableNextTime(AlarmItemHolder holder, Calendar now) {
+        // A skipped one-time alarm stays enabled for Undo, but has no scheduled wake-up.
+        return holder.item.instanceState == AlarmInstance.PREDISMISSED_STATE ? Long.MAX_VALUE
+            : holder.item.getSortableNextAlarmTime(requireContext(), holder.getAlarmInstance(), now).getTimeInMillis();
     }
 
     @Override
@@ -1021,7 +1016,8 @@ public final class AlarmFragment extends DeskClockFragment
             && mBinding.alarmVolumeWarningBanner.volumeWarningBanner.getVisibility() != targetBannerVisibility;
 
         // Determine the target visibility for the next alarm time text
-        boolean shouldShowNextAlarm = mIsTimeRemainingUntilNextAlarmDisplayed && hasActiveAlarms && !mSearch.isActive();
+        boolean shouldShowNextAlarm = mIsTimeRemainingUntilNextAlarmDisplayed && !mSearch.isActive()
+            && (hasActiveAlarms || !noAlarms);
         int targetNextAlarmVisibility = shouldShowNextAlarm ? VISIBLE : GONE;
         boolean nextAlarmWillChange = mBinding.nextAlarmTimeLayout.getVisibility() != targetNextAlarmVisibility;
 
@@ -1464,26 +1460,6 @@ public final class AlarmFragment extends DeskClockFragment
                 Calendar alarmCalendar = Calendar.getInstance(nextInstance.getTimeZone());
                 alarmCalendar.setTimeInMillis(nextTimeInMillis);
                 nextAlarmFormattedTime = AlarmUtils.getFormattedTime(localizedContext, alarmCalendar);
-            } else if (hasActive) {
-                // Case where the instance is null, for example, after closing the BottomSheet because this recreates the instance
-                // and consequently updates the database: we calculate the time of the next alarm on the fly from our list in memory.
-                Calendar now = Calendar.getInstance();
-                for (AlarmItemHolder holder : items) {
-                    if (holder.item.enabled) {
-                        Calendar calendar = holder.item.getSortableNextAlarmTime(appContext, holder.getAlarmInstance(), now);
-
-                        if (calendar != null) {
-                            if (nextTimeInMillis == -1 || calendar.getTimeInMillis() < nextTimeInMillis) {
-                                nextTimeInMillis = calendar.getTimeInMillis();
-                                Calendar alarmCalendar = Calendar.getInstance(holder.item.getTimeZone());
-
-                                alarmCalendar.setTimeInMillis(nextTimeInMillis);
-
-                                nextAlarmFormattedTime = AlarmUtils.getFormattedTime(localizedContext, alarmCalendar);
-                            }
-                        }
-                    }
-                }
             }
 
             final long finalNextTime = nextTimeInMillis;
@@ -1562,8 +1538,11 @@ public final class AlarmFragment extends DeskClockFragment
 
                 mBinding.timeRemainingUntilNextAlarmText.removeCallbacks(mNextAlarmUpdater);
 
-                if (mNextAlarmTimeInMillis > 0 && mIsTimeRemainingUntilNextAlarmDisplayed) {
-                    mBinding.nextAlarmTimeText.setText(finalNextAlarmFormattedTime);
+                boolean nextScheduled = mNextAlarmTimeInMillis > Utils.currentTimeMillis();
+                mBinding.nextAlarmTimeText.setText(nextScheduled ? finalNextAlarmFormattedTime
+                    : getString(R.string.cloq_no_alarm_scheduled));
+                mBinding.timeRemainingUntilNextAlarmText.setVisibility(nextScheduled ? VISIBLE : GONE);
+                if (nextScheduled && mIsTimeRemainingUntilNextAlarmDisplayed) {
                     mNextAlarmUpdater.run();
                 }
 
