@@ -69,6 +69,7 @@ import com.best.deskclock.base.BaseActivity;
 import com.best.deskclock.base.DeskClockFragment;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.base.RunnableFragment;
+import com.best.deskclock.cloq.CloqLook;
 import com.best.deskclock.data.DataModel.SilentSetting;
 import com.best.deskclock.data.OnSilentSettingsListener;
 import com.best.deskclock.data.SettingsDAO;
@@ -342,6 +343,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
         configureViewPager();
 
         configureFabAndButtons();
+        CloqLook.styleMainScreen(this, mBinding);
 
         displayKeepAndroidOpenDialogIfUnread();
 
@@ -1216,6 +1218,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
         } else {
             mBinding.toolbar.setTitle("");
         }
+        CloqLook.onTabShown(this, mBinding, selectedTab == UiDataModel.Tab.ALARMS);
     }
 
     /**
