@@ -1,6 +1,6 @@
 # Cloq
 
-Cloq is a modified build of [BlackyHawky Clock](https://github.com/BlackyHawky/Clock). The initial Cloq changes are dated December 12, 2026. The original copyright and license notices are retained. See [GPL-3.0](LICENSE) and the [Apache-2.0 license for the applicable AOSP code](LICENSE-Apache-2.0).
+Cloq is a modified build of [BlackyHawky Clock](https://github.com/BlackyHawky/Clock). The initial Cloq changes are dated December 12, 2026. The original copyright and license notices are retained. See [GPL-3.0](LICENSE) and the [Apache-2.0 license for the applicable AOSP code](LICENSE-Apache-2.0). The `cloq_ic_*` vector icons come from Google Material Icons under the same Apache-2.0 license.
 
 ## Install and connect
 
@@ -12,7 +12,13 @@ bash gradlew :app:assembleCloqDebug :app:testCloqDebugUnitTest
 
 The debug APK is in `app/build/outputs/apk/cloq/debug/` and installs as `orbin.cloq.debug`. The release app ID is `orbin.cloq`. Both use their own storage and provider authority. When two clock apps have active alarms, the Android alarm icon can reflect whichever app will ring first.
 
-By default, the Alarms screen shows the upcoming wake-up above the list and sorts enabled alarms by their next occurrence. Tap **+** to add an alarm, or hold it to set one after a delay. Tap an alarm’s time to edit its regular time. Its options menu includes **Change next time** and **Revert**. Use the button next to its upcoming time to **Skip next** or **Undo skip**.
+The toolbar on the Alarms screen shows the next wake-up, for example "In 6 hr., 08:00". The list sorts enabled alarms by their next occurrence. Each row shows the days, the time until the alarm, an icon, the time, the note, and a switch.
+
+- Tap **+** to add an alarm, or hold it to set one after a delay.
+- Tap a row to open the editor. The editor has recurrence (Daily, No repeat, Date specific), time, days, date, note, and auto-delete. **Sound, vibration and more** saves the alarm and opens the full upstream settings sheet.
+- Open the **⋮** menu on a row for **Skip next occurrence**, **Remove skip**, **Adjust the time of next occurrence**, **Revert to normal time**, **Delete**, **Copy**, and **Test**.
+- **Adjust** changes the time only. The new time applies on the same day as the regular occurrence. A moved occurrence shows the new time next to the struck-through regular time.
+- **Test** opens the ringing screen. It does not play the sound.
 
 1. In Cloq, open **Settings → Home Assistant → Server**.
 2. Enter your Home Assistant HTTPS base URL and a long-lived access token from your Home Assistant profile. **Connect** registers a Cloq device with the standard Mobile App integration. You can revoke the access token after registration. Cloq uses the webhook credential returned by Home Assistant for subsequent requests.
@@ -48,8 +54,8 @@ Cloq also sends `cloq_alarm_started`, `cloq_alarm_snoozed`, `cloq_alarm_dismisse
 
 - [ ] Install Cloq alongside upstream Clock. Confirm both appear separately. On a fresh Cloq install, confirm Home Assistant sync is off and creating alarms works with networking disabled.
 - [ ] In **Settings → Home Assistant → Battery and alarm permissions**, confirm that Android grants the battery optimization exemption. In Samsung **App info → Battery**, select **Unrestricted**. Under **Settings → Battery → Background usage limits**, remove Cloq from Sleeping and Deep sleeping apps and add it to Never sleeping apps if One UI offers the option. [Samsung background usage limits](https://developer.samsung.com/mobile/app-management.html)
-- [ ] Create a repeating alarm several minutes out. Tap **Skip next**. Verify the card shows the skipped date, the next eligible date is reported, and the skipped alarm stays silent. Repeat with **Undo skip** before the scheduled time and verify the alarm rings. Repeat with a one-time, delete-after-use alarm.
-- [ ] In a repeating alarm’s options menu, choose **Change next time** and move it earlier. Choose **Revert** from the same menu while its normal time is in the future. Check the card, notification, and next-alarm widget. Move it again and let it ring, then dismiss it. Confirm it rings once and resumes its regular schedule on the following eligible date. Test moving an alarm across midnight by selecting the explicit date.
+- [ ] Create a repeating alarm several minutes out. From the row menu, choose **Skip next occurrence**. Verify the row shows the skip icon, the next eligible date is reported, and the skipped alarm stays silent. Repeat with **Remove skip** before the scheduled time and verify the alarm rings. Repeat with a one-time, delete-after-use alarm.
+- [ ] In a repeating alarm’s row menu, choose **Adjust the time of next occurrence** and move it earlier. Choose **Revert to normal time** from the same menu while its normal time is in the future. Check the row, notification, and next-alarm widget. Move it again and let it ring, then dismiss it. Confirm it rings once and resumes its regular schedule on the following eligible date. Choose a time that already passed and confirm Cloq refuses it.
 - [ ] With the connection configured, check that creation, a label-only edit, a time edit, enable, disable, delete, skip, undo, change, and revert appear on the HA entity. Make several changes within five seconds and verify HA receives the final value. Disable the last alarm and confirm the timestamp clears.
 - [ ] In HA **Developer tools → Events**, listen for the Cloq events listed above. Let an alarm start, snooze it and dismiss it. Confirm the snooze event has the re-ring time and the timestamp sensor remains on the next scheduled wake-up. Run the sample automation with a harmless notification before connecting it to anything else.
 - [ ] Turn on airplane mode, make several changes, and regain connectivity with the screen off. Verify the newest schedule arrives and older schedule values are absent from HA history. Try **Send test** against an unreachable server and check **Last sync** before restoring connectivity.
@@ -74,6 +80,7 @@ Most Cloq code and UI resources are in `app/src/cloq`, with tests in `app/src/te
 - Alarm database migration and `AlarmInstance` columns. Cloq adds its occurrence fields in schema version 33. If upstream reuses that version, allocate a new version and account for both upstream databases and previously installed Cloq databases. Check existing columns before adding them, then test upgrading a previous Cloq APK with pending occurrence changes.
 - Alarm state transitions, label-only edits, and card binding. Keep the hooks on the path that updates the next alarm, reports actual transitions, and consumes the original occurrence after an early time change.
 - The settings entry, About notice, and license files.
+- The alarm list UI. `alarm_item.xml` is replaced. `AlarmItemViewHolder` delegates its row to `CloqAlarmRow`. `AlarmFragment` hides the next-alarm card, feeds the toolbar title, opens `CloqAlarmEditor` from **+**, and receives its result. `DeskClock` calls `CloqLook` for colors and the FAB position. `AlarmTimeClickHandler` has the editor, copy, and delete entry points. `AlarmUtils.popAlarmSetSnackbar` calls `CloqLook.showGoesOff`. The flavor palette overrides `md_theme_*` colors in `values`, `values-night`, `values-v31`, and `values-night-v31`.
 
 ## Release and privacy
 

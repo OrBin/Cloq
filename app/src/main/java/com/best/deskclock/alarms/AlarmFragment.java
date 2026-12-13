@@ -15,7 +15,6 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_ALARM
 import static com.best.deskclock.settings.PreferencesDefaultValues.SORT_ALARM_BY_NAME;
 import static com.best.deskclock.settings.PreferencesDefaultValues.SORT_ALARM_BY_NEXT_ALARM_TIME;
 import static com.best.deskclock.settings.PreferencesDefaultValues.SORT_ALARM_MANUALLY;
-import static com.best.deskclock.settings.PreferencesDefaultValues.SPINNER_TIME_PICKER_STYLE;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 import static com.best.deskclock.uidata.UiDataModel.Tab.ALARMS;
 
@@ -79,6 +78,8 @@ import androidx.transition.TransitionSet;
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.cloq.CloqAlarmEditor;
+import com.best.deskclock.cloq.CloqLook;
 import com.best.deskclock.base.DeskClockFragment;
 import com.best.deskclock.controller.SearchBarController;
 import com.best.deskclock.data.SettingsDAO;
@@ -202,6 +203,7 @@ public final class AlarmFragment extends DeskClockFragment
                 long delta = mNextAlarmTimeInMillis - currentTime;
 
                 if (delta > 0) {
+                    CloqLook.showNextAlarm(requireActivity(), mNextAlarmTimeInMillis);
                     mBinding.timeRemainingUntilNextAlarmText.setText(
                         AlarmUtils.formatTimeRemainingUntilNextAlarm(requireContext(), delta));
 
@@ -1016,8 +1018,8 @@ public final class AlarmFragment extends DeskClockFragment
             && mBinding.alarmVolumeWarningBanner.volumeWarningBanner.getVisibility() != targetBannerVisibility;
 
         // Determine the target visibility for the next alarm time text
-        boolean shouldShowNextAlarm = mIsTimeRemainingUntilNextAlarmDisplayed && !mSearch.isActive()
-            && (hasActiveAlarms || !noAlarms);
+        // Cloq shows the next alarm in the toolbar title instead.
+        boolean shouldShowNextAlarm = false;
         int targetNextAlarmVisibility = shouldShowNextAlarm ? VISIBLE : GONE;
         boolean nextAlarmWillChange = mBinding.nextAlarmTimeLayout.getVisibility() != targetNextAlarmVisibility;
 
@@ -1190,6 +1192,16 @@ public final class AlarmFragment extends DeskClockFragment
                 long alarmId = bundle.getLong(AlarmEditBottomSheetFragment.SCROLL_TO_ALARM_ID, Alarm.INVALID_ID);
                 if (alarmId != Alarm.INVALID_ID) {
                     setSmoothScrollStableId(alarmId);
+                }
+            }
+        );
+
+        parentFragmentManager.setFragmentResultListener(CloqAlarmEditor.REQUEST_KEY, viewLifecycleOwner,
+            (requestKey, bundle) -> {
+                Alarm alarm = BundleCompat.getParcelable(bundle, CloqAlarmEditor.RESULT_ALARM, Alarm.class);
+                if (alarm != null) {
+                    mAlarmTimeClickHandler.saveFromCloqEditor(alarm,
+                        bundle.getBoolean(CloqAlarmEditor.RESULT_IS_NEW), bundle.getBoolean(CloqAlarmEditor.RESULT_MORE));
                 }
             }
         );
@@ -1476,6 +1488,7 @@ public final class AlarmFragment extends DeskClockFragment
 
                 mGlobalHasActiveAlarms = hasActive;
                 mNextAlarmTimeInMillis = finalNextTime;
+                CloqLook.showNextAlarm(requireActivity(), finalNextTime);
 
                 final boolean shouldAnimate = mShouldAnimateCategoryChange;
                 final boolean animationsEnabled = !ThemeUtils.areSystemAnimationsDisabled(requireContext());
@@ -1542,7 +1555,7 @@ public final class AlarmFragment extends DeskClockFragment
                 mBinding.nextAlarmTimeText.setText(nextScheduled ? finalNextAlarmFormattedTime
                     : getString(R.string.cloq_no_alarm_scheduled));
                 mBinding.timeRemainingUntilNextAlarmText.setVisibility(nextScheduled ? VISIBLE : GONE);
-                if (nextScheduled && mIsTimeRemainingUntilNextAlarmDisplayed) {
+                if (nextScheduled) {
                     mNextAlarmUpdater.run();
                 }
 
@@ -1644,16 +1657,7 @@ public final class AlarmFragment extends DeskClockFragment
     private void startCreatingAlarm() {
         // Clear the currently selected alarm.
         mAlarmTimeClickHandler.setSelectedAlarm(null);
-
-        final Calendar calendar = Calendar.getInstance();
-        int currentHour = calendar.get(Calendar.HOUR_OF_DAY);
-        int currentMinute = calendar.get(Calendar.MINUTE);
-
-        if (SettingsDAO.getMaterialTimePickerStyle(getPrefs()).equals(SPINNER_TIME_PICKER_STYLE)) {
-            mAlarmTimeClickHandler.showSpinnerTimePickerDialog(currentHour, currentMinute);
-        } else {
-            mAlarmTimeClickHandler.showMaterialTimePicker(currentHour, currentMinute);
-        }
+        mAlarmTimeClickHandler.createAlarmInCloqEditor();
     }
 
     private void startCreatingAlarmWithDelay() {
@@ -1927,7 +1931,7 @@ public final class AlarmFragment extends DeskClockFragment
 
         public GridSpacingItemDecoration(@NonNull DisplayMetrics displayMetrics, boolean isRtl) {
             this.margin = (int) dpToPx(10, displayMetrics);
-            this.bottomMargin = (int) dpToPx(2, displayMetrics);
+            this.bottomMargin = (int) dpToPx(4, displayMetrics);
             this.mIsRTL = isRtl;
         }
 
@@ -1958,8 +1962,7 @@ public final class AlarmFragment extends DeskClockFragment
                 outRect.right = mIsRTL ? standardLeft : standardRight;
                 outRect.bottom = margin;
             } else {
-                outRect.left = margin;
-                outRect.right = margin;
+                // Full-width rows separated by a thin gap.
                 outRect.bottom = bottomMargin;
             }
         }

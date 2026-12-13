@@ -15,7 +15,6 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.VISIBLE_TIME_
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,19 +22,14 @@ import androidx.core.view.HapticFeedbackConstantsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.best.deskclock.R;
-import com.best.deskclock.cloq.NextInstanceControls;
-import com.best.deskclock.data.Weekdays;
+import com.best.deskclock.cloq.CloqAlarmRow;
 import com.best.deskclock.databinding.AlarmItemBinding;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.uidata.UiConfig;
-import com.best.deskclock.utils.AlarmUtils;
-import com.best.deskclock.utils.AnimatorUtils;
-import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 
-import java.util.Calendar;
 import java.util.TimeZone;
 
 /**
@@ -43,17 +37,14 @@ import java.util.TimeZone;
  */
 public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
 
-    public static final float CLOCK_ENABLED_ALPHA = 1f;
-    public static final float CLOCK_DISABLED_ALPHA = 0.6f;
     private static long mLastClickTime = 0;
 
 
     public final AlarmItemBinding mBinding;
 
-    private final Calendar mLocalCalendar = Calendar.getInstance();
     private final Context mContext;
     private final AlarmAdapter mAdapter;
-    private final NextInstanceControls mNextInstanceControls;
+    private final CloqAlarmRow mRow;
     private AlarmItemHolder mItemHolder;
 
     public int mItemPosition = 0;
@@ -65,9 +56,7 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         mContext = binding.getRoot().getContext();
         mBinding = binding;
         mAdapter = alarmAdapter;
-        mNextInstanceControls = new NextInstanceControls(itemView.findViewById(R.id.cloq_instance_controls));
-
-        mBinding.cloqAlarmMenu.setOnClickListener(mNextInstanceControls::showMenu);
+        mRow = new CloqAlarmRow(binding);
 
         UiConfig.Screen screen = mAdapter.getScreen();
 
@@ -76,23 +65,8 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
 
             if (elapsedRealtime - mLastClickTime >= Utils.MIN_CLICK_INTERVAL) {
                 mLastClickTime = elapsedRealtime;
-                mItemHolder.getAlarmTimeClickHandler().displayBottomSheetDialog(mItemHolder.item, false);
+                mItemHolder.getAlarmTimeClickHandler().openCloqEditor(mItemHolder.item);
             }
-        });
-
-        // Clock handler
-        mBinding.digitalClock.setOnClickListener(v -> {
-            long elapsedRealtime = Utils.elapsedRealtime();
-
-            if (elapsedRealtime - mLastClickTime >= Utils.MIN_CLICK_INTERVAL) {
-                mLastClickTime = elapsedRealtime;
-                mItemHolder.getAlarmTimeClickHandler().onClockClicked(mItemHolder.item);
-            }
-        });
-        mBinding.digitalClock.setOnLongClickListener(v -> {
-            v.getParent().requestDisallowInterceptTouchEvent(true);
-            mItemHolder.getAlarmTimeClickHandler().onClockLongClicked(mItemHolder.item);
-            return true;
         });
 
         // Sync icon handler
@@ -114,7 +88,6 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
     public void applySettings() {
         UiConfig.Fonts currentFonts = mAdapter.getFonts();
 
-        mBinding.cloqInstanceControls.cloqOccurrenceStatus.setTypeface(currentFonts.general());
         mBinding.preemptiveDismissButton.setTypeface(currentFonts.bold());
     }
 
@@ -130,80 +103,18 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
             ? cachedNextInstance
             : itemHolder.getAlarmInstance();
 
-        bindExpressiveCardBackground();
-        bindAlarmLabel(mContext, alarm);
         bindClock(alarm);
         bindSyncIcon(alarm);
         bindGlobeIcon(alarm);
         bindLockAlarm(alarm);
         bindOnOffSwitch(alarm);
-        bindRepeatText(alarm, alarmInstance);
         Runnable menuDismiss = bindPreemptiveDismiss(alarm, alarmInstance);
-        mNextInstanceControls.bind(alarm,
-            () -> itemHolder.getAlarmTimeClickHandler().displayBottomSheetDialog(alarm, false), menuDismiss);
-        bindAlphaAnimation(alarm);
+        mRow.bind(itemHolder, menuDismiss, mAdapter.getFonts().general(), mAdapter.getWeekdayOrder());
 
         itemView.setContentDescription(mBinding.digitalClock.getText() + " " + alarm.getLabelOrDefault(mContext));
     }
 
-    private void bindExpressiveCardBackground() {
-        if (mAdapter == null) {
-            return;
-        }
-
-        int position = getBindingAdapterPosition();
-        if (position == RecyclerView.NO_POSITION) {
-            return;
-        }
-
-        Drawable.ConstantState bgState;
-
-        if (mAdapter.isUseExpressiveBackground()) {
-            // Phone in portrait mode
-            int totalCount = mAdapter.getItemCount();
-            this.mItemPosition = position;
-            this.mTotalCount = totalCount;
-
-            if (totalCount <= 1) {
-                bgState = mAdapter.getBgSingle();
-            } else if (position == 0) {
-                bgState = mAdapter.getBgTop();
-            } else if (position == totalCount - 1) {
-                bgState = mAdapter.getBgBottom();
-            } else {
-                bgState = mAdapter.getBgMiddle();
-            }
-        } else {
-            // Tablet / Landscape
-            bgState = mAdapter.getBgStandard();
-        }
-
-        if (bgState != null) {
-            itemView.setBackground(bgState.newDrawable());
-        }
-    }
-
-    private void bindAlarmLabel(@NonNull Context context, @NonNull Alarm alarm) {
-        if (alarm.label == null || alarm.label.isEmpty()) {
-            mBinding.alarmLabel.setVisibility(GONE);
-            return;
-        }
-
-        Typeface typeface = alarm.enabled ? mAdapter.getFonts().bold() : mAdapter.getFonts().general();
-
-        mBinding.alarmLabel.setTypeface(typeface);
-        mBinding.alarmLabel.setText(alarm.label);
-        mBinding.alarmLabel.setVisibility(VISIBLE);
-        mBinding.alarmLabel.setContentDescription(context.getString(R.string.label_description) + " " + alarm.label);
-    }
-
     private void bindOnOffSwitch(@NonNull Alarm alarm) {
-        if (RingtoneUtils.RINGTONE_SILENT.equals(alarm.alert)) {
-            mBinding.onOffButton.setThumbIconResource(R.drawable.ic_ringtone_silent_filled);
-        } else {
-            mBinding.onOffButton.setThumbIconResource(R.drawable.alarm_switch_thumb_icon);
-        }
-
         mBinding.onOffButton.setOnCheckedChangeListener(null);
         mBinding.onOffButton.setChecked(alarm.enabled);
         mBinding.onOffButton.setContentDescription(mContext.getString(R.string.cloq_toggle_alarm,
@@ -228,14 +139,15 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         boolean is24HourMode = mAdapter.is24HourFormat();
         CharSequence format12 = mAdapter.getFormat12();
         CharSequence format24 = mAdapter.getFormat24();
-        Typeface alarmFont = mAdapter.getFonts().alarmClockFont() != null ? mAdapter.getFonts().alarmClockFont() : mAdapter.getFonts().bold();
+        Typeface font = mAdapter.getFonts().general();
 
         mBinding.digitalClock.configure(is24HourMode, format12, format24);
-
-        mBinding.digitalClock.setTypeface(alarmFont);
-        mBinding.digitalClock.applyUserPreferredTextSizeSp(36);
-
+        mBinding.digitalClock.setTypeface(font);
+        mBinding.digitalClock.applyUserPreferredTextSizeSp(30);
         mBinding.digitalClock.setTime(alarm.hour, alarm.minutes);
+
+        mBinding.cloqOriginalTime.configure(is24HourMode, format12, format24);
+        mBinding.cloqOriginalTime.setTypeface(font);
     }
 
     private void bindSyncIcon(@NonNull Alarm alarm) {
@@ -264,49 +176,6 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         mBinding.lockIcon.setVisibility(isVisible ? VISIBLE : GONE);
     }
 
-    private void bindRepeatText(@NonNull Alarm alarm, @Nullable AlarmInstance alarmInstance) {
-        // Check if the alarm was recently dismissed to bypass the database synchronization delay.
-        final boolean isRecentlyDismissed = AlarmVisualCache.isDismissed(alarm.id);
-        final AlarmInstance recentlySnoozedInstance = AlarmVisualCache.getSnoozedAlarm(alarm.id);
-
-        // Optimistic Snooze (Bypass database delay)
-        if (recentlySnoozedInstance != null && !isRecentlyDismissed) {
-            mBinding.daysOfWeek.setTypeface(mAdapter.getFonts().bold());
-            mBinding.daysOfWeek.setText(mContext.getString(R.string.alarm_alert_snooze_until,
-                AlarmUtils.getFormattedTime(mContext, recentlySnoozedInstance.getAlarmTime())));
-
-        // Optimistic Dismiss
-        } else if (isRecentlyDismissed) {
-            if (alarmInstance != null && alarm.daysOfWeek.isRepeating()) {
-                setRepeatingDaysDescription(alarm, alarmInstance);
-            } else if (alarm.isSpecifiedDate()) {
-                setSpecifiedDateDescription(alarm);
-            } else {
-                mLocalCalendar.setTimeZone(alarm.getTimeZone());
-                mLocalCalendar.setTimeInMillis(Utils.currentTimeMillis());
-                if (alarm.isTomorrow(mLocalCalendar)) {
-                    setDaysOfWeekText(mContext.getString(R.string.alarm_tomorrow));
-                } else {
-                    setDaysOfWeekText(mContext.getString(R.string.alarm_today));
-                }
-            }
-
-        // Standard fallbacks
-        } else if (alarmInstance != null
-            && mAdapter.getStateProvider().canPreemptivelyDismiss(alarm)
-            && alarm.instanceState == AlarmInstance.SNOOZE_STATE) {
-            mBinding.daysOfWeek.setTypeface(mAdapter.getFonts().bold());
-            mBinding.daysOfWeek.setText(mContext.getString(R.string.alarm_alert_snooze_until,
-                AlarmUtils.getFormattedTime(mContext, alarmInstance.getAlarmTime())));
-        } else if (alarmInstance != null && alarm.daysOfWeek.isRepeating()) {
-            setRepeatingDaysDescription(alarm, alarmInstance);
-        } else if (alarm.isSpecifiedDate()) {
-            setSpecifiedDateDescription(alarm);
-        } else {
-            setNonRepeatingDefaultDescription(alarm);
-        }
-    }
-
     @Nullable
     private Runnable bindPreemptiveDismiss(@NonNull Alarm alarm, @Nullable AlarmInstance instance) {
         mBinding.preemptiveDismissButton.setVisibility(GONE);
@@ -331,123 +200,20 @@ public class AlarmItemViewHolder extends RecyclerView.ViewHolder {
         return null;
     }
 
-    private void bindAlphaAnimation(@NonNull Alarm alarm) {
-        float targetAlpha = alarm.enabled ? CLOCK_ENABLED_ALPHA : CLOCK_DISABLED_ALPHA;
-
-        mBinding.alarmLabel.animate().cancel();
-        mBinding.digitalClock.animate().cancel();
-        mBinding.daysOfWeek.animate().cancel();
-
-        if (mBinding.digitalClock.getAlpha() == targetAlpha) {
-            return;
-        }
-
-        if (!itemView.isAttachedToWindow()) {
-            mBinding.alarmLabel.setAlpha(targetAlpha);
-            mBinding.digitalClock.setAlpha(targetAlpha);
-            mBinding.daysOfWeek.setAlpha(targetAlpha);
-            return;
-        }
-
-        mBinding.alarmLabel.animate().alpha(targetAlpha).setDuration(AnimatorUtils.DEFAULT_ANIMATION_DURATION).start();
-        mBinding.digitalClock.animate().alpha(targetAlpha).setDuration(AnimatorUtils.DEFAULT_ANIMATION_DURATION).start();
-        mBinding.daysOfWeek.animate().alpha(targetAlpha).setDuration(AnimatorUtils.DEFAULT_ANIMATION_DURATION).start();
-    }
-
     // ********************
     // ** HELPER METHODS **
     // ********************
 
     public void updateBackground() {
-        bindExpressiveCardBackground();
+        // Cloq rows are flat; the position feeds the swipe background only.
+        mItemPosition = getBindingAdapterPosition();
+        mTotalCount = mAdapter.getItemCount();
     }
 
     public void updateSyncIcon() {
         if (mItemHolder != null && mItemHolder.item != null) {
             bindSyncIcon(mItemHolder.item);
         }
-    }
-
-    private void setRepeatingDaysDescription(@NonNull Alarm alarm, @NonNull AlarmInstance alarmInstance) {
-        Weekdays.Order weekdayOrder = mAdapter.getWeekdayOrder();
-        String contentDesc = alarm.daysOfWeek.toAccessibilityString(mContext, weekdayOrder);
-        CharSequence styledDaysText;
-
-        if (isPauseEffectivelyActive(alarm, alarmInstance)) {
-            String dateRangeStr = AlarmUtils.formatPauseDateRange(mContext, alarm.pauseStartDate, alarm.pauseEndDate);
-            String pauseText = mContext.getString(R.string.pause_alarm_range, dateRangeStr);
-
-            styledDaysText = pauseText;
-            contentDesc = pauseText;
-        } else if (alarm.enabled) {
-            int nextAlarmDay = alarm.getNextAlarmDayOfWeek(alarmInstance);
-
-            if (alarm.daysOfWeek.isAllDaysSelected()) {
-                if (mAdapter.getStateProvider().isRepeatDayStyleEnabled(alarm.id)) {
-                    styledDaysText = alarm.daysOfWeek.toStyledString(mContext, weekdayOrder, false, nextAlarmDay);
-                } else {
-                    styledDaysText = alarm.daysOfWeek.toString(mContext, weekdayOrder);
-                }
-            } else {
-                styledDaysText = alarm.daysOfWeek.toStyledString(mContext, weekdayOrder, false, nextAlarmDay);
-            }
-        } else {
-            styledDaysText = alarm.daysOfWeek.toString(mContext, weekdayOrder);
-        }
-
-        setDaysOfWeekText(styledDaysText);
-        mBinding.daysOfWeek.setContentDescription(contentDesc);
-    }
-
-    private boolean isPauseEffectivelyActive(@NonNull Alarm alarm, @Nullable AlarmInstance nextInstance) {
-        if (!alarm.enabled || !alarm.isPauseSet() || nextInstance == null) {
-            return false;
-        }
-
-        // Check if the pause is not already in the past
-        if (AlarmUtils.isPauseExpired(alarm.pauseEndDate, alarm.getTimeZone())) {
-            return false;
-        }
-
-        // Check if the instance date is scheduled after the end of the pause
-        return AlarmUtils.toUtcMidnightMillis(nextInstance.getAlarmTime()) > alarm.pauseEndDate;
-    }
-
-    private void setNonRepeatingDefaultDescription(@NonNull Alarm alarm) {
-        mLocalCalendar.setTimeZone(alarm.getTimeZone());
-        mLocalCalendar.setTimeInMillis(Utils.currentTimeMillis());
-
-        if (alarm.isTomorrow(mLocalCalendar)) {
-            setDaysOfWeekText(mContext.getString(R.string.alarm_tomorrow));
-        } else {
-            setDaysOfWeekText(mContext.getString(R.string.alarm_today));
-        }
-    }
-
-    private void setSpecifiedDateDescription(@NonNull Alarm alarm) {
-        mLocalCalendar.setTimeZone(alarm.getTimeZone());
-        mLocalCalendar.setTimeInMillis(Utils.currentTimeMillis());
-
-        if (alarm.isSpecifiedDateTomorrow()) {
-            setDaysOfWeekText(mContext.getString(R.string.alarm_tomorrow));
-        } else if (alarm.isDateInThePast()) {
-            setDaysOfWeekText(getTodayOrTomorrowBasedOnTime(alarm, mLocalCalendar));
-        } else {
-            setDaysOfWeekText(mContext.getString(R.string.alarm_scheduled_for, AlarmUtils.formatAlarmDate(mContext, alarm)));
-        }
-    }
-
-    private void setDaysOfWeekText(@NonNull CharSequence text) {
-        mBinding.daysOfWeek.setTypeface(mAdapter.getFonts().general());
-        mBinding.daysOfWeek.setText(text);
-    }
-
-    @NonNull
-    private String getTodayOrTomorrowBasedOnTime(@NonNull Alarm alarm, @NonNull Calendar now) {
-        // Used when the date has passed, the new alarm will be scheduled either the same day
-        // or the next day depending on the time.
-        // The text is therefore updated accordingly.
-        return mContext.getString(alarm.isTimeBeforeOrEqual(now) ? R.string.alarm_tomorrow : R.string.alarm_today);
     }
 
     public static long getLastClickTime() {

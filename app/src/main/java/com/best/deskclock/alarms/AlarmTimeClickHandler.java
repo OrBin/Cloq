@@ -6,7 +6,9 @@
 
 package com.best.deskclock.alarms;
 
+import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_ALARM_BACKGROUND_IMAGE;
 import static com.best.deskclock.settings.PreferencesDefaultValues.SPINNER_TIME_PICKER_STYLE;
+import static com.best.deskclock.settings.PreferencesKeys.FILE_SPECIFIC_ALARM_BACKGROUND;
 
 import android.content.Context;
 import android.content.Intent;
@@ -21,6 +23,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.cloq.CloqAlarmEditor;
 import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.dialogfragment.AlarmDelayPickerDialogFragment;
 import com.best.deskclock.dialogfragment.MaterialTimePickerDialogFragment;
@@ -311,6 +314,59 @@ public final class AlarmTimeClickHandler {
 
         mAlarmUpdateHandler.asyncUpdateAlarm(mSelectedAlarm, true, false);
         mSelectedAlarm = null;
+    }
+
+    // ** Cloq entry points: full-screen editor and row menu actions **
+
+    public void openCloqEditor(@NonNull Alarm alarm) {
+        if (alarm.lock) {
+            displayBottomSheetDialog(alarm, false);
+            return;
+        }
+        CloqAlarmEditor.show(mAlarmFragment.getParentFragmentManager(), alarm, false);
+    }
+
+    public void createAlarmInCloqEditor() {
+        Calendar now = Calendar.getInstance();
+        Alarm alarm = mAlarmFactory.createDefaultAlarm(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+        CloqAlarmEditor.show(mAlarmFragment.getParentFragmentManager(), alarm, true);
+    }
+
+    public void saveFromCloqEditor(@NonNull Alarm alarm, boolean isNew, boolean openMoreSettings) {
+        alarm.enabled = true;
+        AlarmVisualCache.invalidate(alarm.id);
+        if (isNew) {
+            mAlarmUpdateHandler.asyncAddAlarm(alarm, !openMoreSettings, openMoreSettings ? addedAlarm ->
+                AppExecutors.getMainThread().post(() -> {
+                    if (mAlarmFragment.isAdded()) {
+                        mAlarmFragment.setPendingAlarmToEdit(addedAlarm);
+                    }
+                }) : null);
+        } else {
+            mAlarmFragment.setSmoothScrollStableId(alarm.id);
+            mAlarmUpdateHandler.asyncUpdateAlarm(alarm, !openMoreSettings, false);
+            if (openMoreSettings) {
+                displayBottomSheetDialog(alarm, false);
+            }
+        }
+    }
+
+    public void deleteAlarm(@NonNull AlarmItemHolder itemHolder) {
+        mAlarmFragment.removeItem(itemHolder);
+        Events.sendAlarmEvent(R.string.action_delete, R.string.label_deskclock);
+        mAlarmUpdateHandler.asyncDeleteAlarm(itemHolder.item);
+    }
+
+    public void duplicateAlarm(@NonNull Alarm alarm) {
+        Events.sendAlarmEvent(R.string.action_duplicate, R.string.label_deskclock);
+        Alarm copy = new Alarm(alarm);
+        copy.id = Alarm.INVALID_ID;
+        copy.instanceState = AlarmInstance.SILENT_STATE;
+        // Each alarm owns its background file. Fall back to the default rather than share it.
+        if (copy.backgroundImage != null && copy.backgroundImage.contains(FILE_SPECIFIC_ALARM_BACKGROUND)) {
+            copy.backgroundImage = DEFAULT_ALARM_BACKGROUND_IMAGE;
+        }
+        mAlarmUpdateHandler.asyncAddAlarm(copy, copy.enabled, null);
     }
 
     @SuppressWarnings("unused")
