@@ -15,13 +15,19 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.CheckedTextView;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -32,6 +38,7 @@ import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.databinding.CloqAlarmEditorBinding;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.uidata.UiDataModel;
+import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -49,6 +56,8 @@ public final class CloqAlarmEditor extends DialogFragment {
     public static final String RESULT_ALARM = "alarm";
     public static final String RESULT_IS_NEW = "is_new";
     public static final String RESULT_MORE = "more";
+    /** True when only fields that keep the pending occurrence (note, auto-delete) changed. */
+    public static final String RESULT_MINOR = "minor";
 
     private static final String TAG = "cloq_alarm_editor";
     private static final String TAG_TIME = "cloq_editor_time";
@@ -82,6 +91,7 @@ public final class CloqAlarmEditor extends DialogFragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setStyle(STYLE_NO_TITLE, R.style.CloqEditorDialog);
         Bundle args = requireArguments();
         mIsNew = args.getBoolean(ARG_IS_NEW);
         Bundle source = savedInstanceState != null ? savedInstanceState : args;
@@ -103,7 +113,10 @@ public final class CloqAlarmEditor extends DialogFragment {
         Window window = requireDialog().getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setBackgroundDrawableResource(android.R.color.transparent);
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            var controller = WindowCompat.getInsetsController(window, window.getDecorView());
+            controller.setAppearanceLightStatusBars(false);
+            controller.setAppearanceLightNavigationBars(!ThemeUtils.isNight(getResources()));
         }
     }
 
@@ -112,6 +125,13 @@ public final class CloqAlarmEditor extends DialogFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         mBinding = CloqAlarmEditorBinding.inflate(inflater, container, false);
+        ViewCompat.setOnApplyWindowInsetsListener(mBinding.getRoot(), (root, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            root.setPadding(bars.left, bars.top, bars.right, 0);
+            mBinding.cloqEditorScroll.setPadding(0, 0, 0, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
         return mBinding.getRoot();
     }
 
@@ -217,7 +237,7 @@ public final class CloqAlarmEditor extends DialogFragment {
         for (int calendarDay : order) {
             FrameLayout cell = new FrameLayout(ctx);
             cell.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            CheckedTextView day = new CheckedTextView(ctx);
+            TextView day = new TextView(ctx);
             day.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
             day.setGravity(Gravity.CENTER);
             day.setBackgroundResource(R.drawable.cloq_day_toggle);
@@ -227,9 +247,17 @@ public final class CloqAlarmEditor extends DialogFragment {
             day.setContentDescription(ui.getLongWeekday(calendarDay));
             day.setTag(calendarDay);
             day.setOnClickListener(v -> {
-                boolean on = !day.isChecked();
-                day.setChecked(on);
+                boolean on = !day.isActivated();
+                day.setActivated(on);
                 mAlarm.daysOfWeek = mAlarm.daysOfWeek.setBit(calendarDay, on);
+            });
+            ViewCompat.setAccessibilityDelegate(day, new AccessibilityDelegateCompat() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(@NonNull View host, @NonNull AccessibilityNodeInfoCompat info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setCheckable(true);
+                    info.setChecked(host.isActivated());
+                }
             });
             cell.addView(day);
             mBinding.cloqDays.addView(cell);
@@ -239,8 +267,8 @@ public final class CloqAlarmEditor extends DialogFragment {
 
     private void syncDayToggles() {
         for (int i = 0; i < mBinding.cloqDays.getChildCount(); i++) {
-            CheckedTextView day = (CheckedTextView) ((ViewGroup) mBinding.cloqDays.getChildAt(i)).getChildAt(0);
-            day.setChecked(mAlarm.daysOfWeek.isBitOn((Integer) day.getTag()));
+            View day = ((ViewGroup) mBinding.cloqDays.getChildAt(i)).getChildAt(0);
+            day.setActivated(mAlarm.daysOfWeek.isBitOn((Integer) day.getTag()));
         }
     }
 
@@ -339,7 +367,12 @@ public final class CloqAlarmEditor extends DialogFragment {
             }
             case MODE_ONCE -> {
                 mAlarm.daysOfWeek = Weekdays.NONE;
-                setDate(Calendar.getInstance());
+                Alarm original = originalAlarm();
+                boolean timeMoved = mAlarm.hour != original.hour || mAlarm.minutes != original.minutes;
+                // A past date is rescheduled for today or tomorrow by the scheduler, so keep it unless the time moved.
+                if (isFutureDate(mAlarm) || (timeMoved && mAlarm.isDateInThePast())) {
+                    setDate(Calendar.getInstance());
+                }
             }
             case MODE_DATE -> {
                 mAlarm.daysOfWeek = Weekdays.NONE;
@@ -355,8 +388,15 @@ public final class CloqAlarmEditor extends DialogFragment {
         result.putParcelable(RESULT_ALARM, mAlarm);
         result.putBoolean(RESULT_IS_NEW, mIsNew);
         result.putBoolean(RESULT_MORE, openMoreSettings);
+        Alarm original = originalAlarm();
+        result.putBoolean(RESULT_MINOR, !mIsNew && original.enabled && !mAlarm.hasTimeChanged(original));
         getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
         dismiss();
+    }
+
+    @NonNull
+    private Alarm originalAlarm() {
+        return BundleCompat.getParcelable(requireArguments(), ARG_ALARM, Alarm.class);
     }
 
     private void setDate(Calendar date) {

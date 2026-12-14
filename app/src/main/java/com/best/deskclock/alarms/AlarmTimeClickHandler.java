@@ -332,7 +332,7 @@ public final class AlarmTimeClickHandler {
         CloqAlarmEditor.show(mAlarmFragment.getParentFragmentManager(), alarm, true);
     }
 
-    public void saveFromCloqEditor(@NonNull Alarm alarm, boolean isNew, boolean openMoreSettings) {
+    public void saveFromCloqEditor(@NonNull Alarm alarm, boolean isNew, boolean openMoreSettings, boolean minorUpdate) {
         alarm.enabled = true;
         AlarmVisualCache.invalidate(alarm.id);
         if (isNew) {
@@ -344,7 +344,7 @@ public final class AlarmTimeClickHandler {
                 }) : null);
         } else {
             mAlarmFragment.setSmoothScrollStableId(alarm.id);
-            mAlarmUpdateHandler.asyncUpdateAlarm(alarm, !openMoreSettings, false);
+            mAlarmUpdateHandler.asyncUpdateAlarm(alarm, !openMoreSettings && !minorUpdate, minorUpdate);
             if (openMoreSettings) {
                 displayBottomSheetDialog(alarm, false);
             }

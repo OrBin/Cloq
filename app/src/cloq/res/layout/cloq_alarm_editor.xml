@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/cloq_status_bar"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -19,9 +19,12 @@
         app:titleTextColor="@color/cloq_on_top_bar" />
 
     <ScrollView
+        android:id="@+id/cloq_editor_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="?android:attr/colorBackground"
+        android:clipToPadding="false"
         android:fillViewport="true">
 
         <LinearLayout

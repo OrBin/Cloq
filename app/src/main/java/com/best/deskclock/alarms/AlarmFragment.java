@@ -1201,7 +1201,8 @@ public final class AlarmFragment extends DeskClockFragment
                 Alarm alarm = BundleCompat.getParcelable(bundle, CloqAlarmEditor.RESULT_ALARM, Alarm.class);
                 if (alarm != null) {
                     mAlarmTimeClickHandler.saveFromCloqEditor(alarm,
-                        bundle.getBoolean(CloqAlarmEditor.RESULT_IS_NEW), bundle.getBoolean(CloqAlarmEditor.RESULT_MORE));
+                        bundle.getBoolean(CloqAlarmEditor.RESULT_IS_NEW), bundle.getBoolean(CloqAlarmEditor.RESULT_MORE),
+                        bundle.getBoolean(CloqAlarmEditor.RESULT_MINOR));
                 }
             }
         );
