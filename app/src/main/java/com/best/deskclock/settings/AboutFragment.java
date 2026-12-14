@@ -215,7 +215,7 @@ public class AboutFragment extends BaseSettingsScreenFragment
 
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
-                        .putExtra(Intent.EXTRA_TITLE, getString(R.string.app_label_debug)
+                        .putExtra(Intent.EXTRA_TITLE, getString(R.string.cloq_app_name_debug)
                             .replace(" ", "_") + "_log_" + currentDateAndTime)
                         .setType("application/zip");
 

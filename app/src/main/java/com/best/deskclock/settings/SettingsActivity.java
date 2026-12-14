@@ -371,7 +371,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                     String currentDateAndTime = fileFormat.format(new Date());
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
-                        .putExtra(Intent.EXTRA_TITLE, requireContext().getString(R.string.app_label)
+                        .putExtra(Intent.EXTRA_TITLE, requireContext().getString(R.string.cloq_app_name)
                             + "_backup_" + currentDateAndTime + ".zip")
                         .setType("application/zip");
 

@@ -606,7 +606,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity implements View.On
     private void initAlarmTitle() {
         String previewLabel = getIntent().getStringExtra(AlarmUtils.EXTRA_PREVIEW_LABEL);
 
-        mBinding.alarmTitle.setText(TextUtils.isEmpty(previewLabel) ? getString(R.string.app_label) : previewLabel);
+        mBinding.alarmTitle.setText(TextUtils.isEmpty(previewLabel) ? getString(R.string.cloq_app_name) : previewLabel);
         mBinding.alarmTitle.setTypeface(getGeneralBoldTypeface());
         mBinding.alarmTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, mAlarmTitleFontSize);
         mBinding.alarmTitle.setTextColor(mAlarmTitleColor);

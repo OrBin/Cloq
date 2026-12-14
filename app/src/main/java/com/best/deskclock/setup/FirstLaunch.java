@@ -97,7 +97,7 @@ public class FirstLaunch extends BaseActivity {
      */
     private void setupTitle() {
         mBinding.firstLaunchAppTitle.setText(Utils.getStringResByBuildType(
-            R.string.app_label, R.string.app_label_debug, R.string.app_label_nightly)
+            R.string.cloq_app_name, R.string.cloq_app_name_debug, R.string.cloq_app_name_nightly)
         );
     }
 
