@@ -6,6 +6,8 @@ import static org.junit.Assert.assertEquals;
 import android.content.Context;
 import android.text.format.DateUtils;
 
+import com.best.deskclock.data.Weekdays;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -29,23 +31,36 @@ public class CloqLookTest {
     }
 
     @Test
-    public void remainingSpellsOutDaysHoursAndMinutes() {
+    public void remainingUsesShortUnits() {
         long delta = DateUtils.DAY_IN_MILLIS + 6 * DateUtils.HOUR_IN_MILLIS + 59 * DateUtils.MINUTE_IN_MILLIS;
-        assertEquals("1 day 6 hours 59 minutes", CloqLook.remaining(context, delta));
+        assertEquals("1 day 6 h 59 min", CloqLook.remaining(context, delta));
     }
 
     @Test
-    public void titleCountsHoursOnTheSameDay() {
-        assertEquals("In 6 hr., 8:00 AM", CloqLook.nextAlarmTitle(context, at(14, 8, 0), at(14, 1, 1)));
+    public void titleWithinADayShowsTimeAndHoursLeft() {
+        assertEquals("Next: 8:00 AM · in 6 h", CloqLook.nextAlarmTitle(context, at(14, 8, 0), at(14, 1, 1)));
+        assertEquals("Next: 8:00 AM · in 10 h", CloqLook.nextAlarmTitle(context, at(15, 8, 0), at(14, 22, 0)));
     }
 
     @Test
-    public void titleSaysTomorrowAcrossMidnight() {
-        assertEquals("Tomorrow, 8:00 AM", CloqLook.nextAlarmTitle(context, at(15, 8, 0), at(14, 22, 0)));
+    public void titleBeyondADayShowsTheWeekday() {
+        assertEquals("Next: Wed 8:00 AM", CloqLook.nextAlarmTitle(context, at(16, 8, 0), at(14, 22, 0)));
     }
 
     @Test
-    public void titleWithoutAFutureAlarmSaysNoneScheduled() {
-        assertEquals("No scheduled alarms", CloqLook.nextAlarmTitle(context, 0, at(14, 8, 0)));
+    public void titleWithoutAFutureAlarmSaysNoneSet() {
+        assertEquals("No alarms set", CloqLook.nextAlarmTitle(context, 0, at(14, 8, 0)));
+    }
+
+    @Test
+    public void daysCollapseRunsOfThreeOrMore() {
+        Weekdays.Order sundayFirst = Weekdays.Order.SUN_TO_SAT;
+        assertEquals("Sun–Thu", CloqLook.days(context, Weekdays.fromCalendarDays(
+            Calendar.SUNDAY, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY), sundayFirst));
+        assertEquals("Mon, Wed, Fri", CloqLook.days(context, Weekdays.fromCalendarDays(
+            Calendar.MONDAY, Calendar.WEDNESDAY, Calendar.FRIDAY), sundayFirst));
+        assertEquals("Fri, Sat", CloqLook.days(context, Weekdays.fromCalendarDays(
+            Calendar.FRIDAY, Calendar.SATURDAY), sundayFirst));
+        assertEquals("Every day", CloqLook.days(context, Weekdays.fromBits(0x7F), sundayFirst));
     }
 }

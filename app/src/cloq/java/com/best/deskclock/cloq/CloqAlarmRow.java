@@ -173,15 +173,14 @@ public final class CloqAlarmRow {
             return null;
         }
         long nextMillis = next.getAlarmTime().getTimeInMillis();
-        return context.getString(R.string.cloq_remaining_at,
-            CloqLook.remaining(context, nextMillis - now.getTimeInMillis()),
-            CloqLook.when(context, nextMillis, now.getTimeInMillis()));
+        return context.getString(R.string.cloq_in_remaining,
+            CloqLook.remaining(context, nextMillis - now.getTimeInMillis()));
     }
 
     @NonNull
     private String days() {
         if (alarm.daysOfWeek.isRepeating()) {
-            return alarm.daysOfWeek.toString(context, order);
+            return CloqLook.days(context, alarm.daysOfWeek, order);
         }
         if (alarm.isSpecifiedDate() && !alarm.isDateInThePast()) {
             return AlarmUtils.formatAlarmDate(context, alarm);

@@ -2,12 +2,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Quiet palette: neutral grays, one cyan accent, blue-gray top bar. -->
 <resources>
-    <color name="md_theme_primary">#4FC4D8</color>
+    <color name="md_theme_primary">#4FBBD8</color>
     <color name="md_theme_onPrimary">#00252E</color>
-    <color name="md_theme_primaryContainer">#0D6476</color>
+    <color name="md_theme_primaryContainer">#0D5D76</color>
     <color name="md_theme_onPrimaryContainer">#D6F4FA</color>
-    <color name="md_theme_inversePrimary">#1590AD</color>
-    <color name="md_theme_secondary">#8FD3E0</color>
+    <color name="md_theme_inversePrimary">#1586AD</color>
+    <color name="md_theme_secondary">#8FCEE0</color>
     <color name="md_theme_onSecondary">#00303A</color>
     <color name="md_theme_secondaryContainer">#37474F</color>
     <color name="md_theme_onSecondaryContainer">#ECEFF1</color>
@@ -31,6 +31,6 @@
     <color name="cloq_status_bar">#455A64</color>
     <color name="cloq_top_bar">#607D8B</color>
     <color name="cloq_on_top_bar">#FFFFFF</color>
-    <color name="cloq_snackbar">#4FC4D8</color>
+    <color name="cloq_snackbar">#4FBBD8</color>
     <color name="cloq_on_snackbar">#00252E</color>
 </resources>

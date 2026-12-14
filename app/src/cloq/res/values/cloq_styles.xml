@@ -20,4 +20,8 @@
         <item name="android:windowBackground">@color/cloq_status_bar</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
+
+    <style name="CloqToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">19sp</item>
+    </style>
 </resources>

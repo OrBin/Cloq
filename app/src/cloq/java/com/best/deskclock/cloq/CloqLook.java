@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.Menu;
@@ -21,6 +22,7 @@ import com.best.deskclock.DeskClock;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.databinding.DeskClockBinding;
 import com.best.deskclock.uicomponents.toast.SnackbarManager;
 import com.best.deskclock.uidata.UiDataModel;
@@ -30,8 +32,15 @@ import com.google.android.material.shape.RelativeCornerSize;
 import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.text.DateFormatSymbols;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /** Quiet main-screen styling and the shared wording for alarm times. */
 public final class CloqLook {
@@ -48,6 +57,7 @@ public final class CloqLook {
         binding.deskClockRootView.setBackgroundColor(ContextCompat.getColor(activity, R.color.cloq_status_bar));
         ((View) binding.toolbar.getParent()).setBackgroundColor(topBar);
         binding.contentView.setBackgroundColor(MaterialColors.getColor(binding.contentView, android.R.attr.colorBackground));
+        binding.toolbar.setTitleTextAppearance(activity, R.style.CloqToolbarTitle);
         binding.toolbar.setTitleTextColor(onTopBar);
         if (binding.toolbar.getOverflowIcon() != null) {
             binding.toolbar.getOverflowIcon().setTint(onTopBar);
@@ -107,6 +117,7 @@ public final class CloqLook {
         }
     }
 
+    /** "Next: 08:00 · in 6 h" within a day, otherwise "Next: Wed 08:00". */
     @NonNull
     public static String nextAlarmTitle(@NonNull Context context, long alarmMillis, long nowMillis) {
         if (alarmMillis <= nowMillis) {
@@ -114,32 +125,48 @@ public final class CloqLook {
         }
         String time = time(context, alarmMillis);
         long delta = alarmMillis - nowMillis;
-        int days = daysBetween(nowMillis, alarmMillis);
-        if (delta < DateUtils.HOUR_IN_MILLIS) {
-            return context.getString(R.string.cloq_title_in_minutes,
-                (int) Math.max(1, delta / DateUtils.MINUTE_IN_MILLIS), time);
-        } else if (days == 0) {
-            return context.getString(R.string.cloq_title_in_hours, (int) (delta / DateUtils.HOUR_IN_MILLIS), time);
-        } else if (days == 1) {
-            return context.getString(R.string.cloq_title_tomorrow, time);
+        if (delta < DateUtils.DAY_IN_MILLIS) {
+            int hours = (int) (delta / DateUtils.HOUR_IN_MILLIS);
+            String rounded = hours > 0
+                ? context.getResources().getQuantityString(R.plurals.cloq_hours, hours, hours)
+                : remaining(context, delta);
+            return context.getString(R.string.cloq_title_soon, time, rounded);
         }
-        return context.getString(R.string.cloq_title_day, day(context, alarmMillis, days), time);
+        return context.getString(R.string.cloq_title_later, day(context, alarmMillis, daysBetween(nowMillis, alarmMillis)), time);
     }
 
-    /** "Today 08:00", "Tomorrow 08:00", "Wed 08:00" or a short date. */
+    /** Enabled days in week order, with runs of three or more collapsed: "Sun–Thu", "Mon, Wed, Fri". */
     @NonNull
-    public static String when(@NonNull Context context, long alarmMillis, long nowMillis) {
-        String time = time(context, alarmMillis);
-        int days = daysBetween(nowMillis, alarmMillis);
-        if (days == 0) {
-            return context.getString(R.string.cloq_today_at, time);
-        } else if (days == 1) {
-            return context.getString(R.string.cloq_tomorrow_at, time);
+    public static String days(@NonNull Context context, @NonNull Weekdays weekdays, @NonNull Weekdays.Order order) {
+        if (weekdays.isAllDaysSelected()) {
+            return context.getString(R.string.cloq_every_day);
         }
-        return context.getString(R.string.cloq_day_at, day(context, alarmMillis, days), time);
+        String[] names = dayNames();
+        List<Integer> week = order.getCalendarDays();
+        List<String> parts = new ArrayList<>();
+        int i = 0;
+        while (i < week.size()) {
+            if (!weekdays.isBitOn(week.get(i))) {
+                i++;
+                continue;
+            }
+            int end = i;
+            while (end + 1 < week.size() && weekdays.isBitOn(week.get(end + 1))) {
+                end++;
+            }
+            if (end - i >= 2) {
+                parts.add(context.getString(R.string.cloq_day_range, names[week.get(i)], names[week.get(end)]));
+            } else {
+                for (int k = i; k <= end; k++) {
+                    parts.add(names[week.get(k)]);
+                }
+            }
+            i = end + 1;
+        }
+        return TextUtils.join(", ", parts);
     }
 
-    /** "1 day 6 hours 59 minutes", rounded down to the minute. */
+    /** "1 day 6 h 59 min", rounded down to the minute. */
     @NonNull
     public static String remaining(@NonNull Context context, long deltaMillis) {
         long minutesTotal = deltaMillis / DateUtils.MINUTE_IN_MILLIS;
@@ -166,18 +193,36 @@ public final class CloqLook {
 
     public static void showGoesOff(@NonNull View anchor, @NonNull Typeface font, long alarmMillis) {
         Context context = anchor.getContext();
-        Date date = new Date(alarmMillis);
-        String dateTime = DateFormat.getDateFormat(context).format(date) + " " + DateFormat.getTimeFormat(context).format(date);
-        String text = context.getString(R.string.cloq_goes_off_in,
-            remaining(context, alarmMillis - System.currentTimeMillis()), dateTime);
+        long now = System.currentTimeMillis();
+        String dayTime = day(context, alarmMillis, daysBetween(now, alarmMillis)) + " " + time(context, alarmMillis);
+        String text = context.getString(R.string.cloq_goes_off_in, remaining(context, alarmMillis - now), dayTime);
         int onSnackbar = ContextCompat.getColor(context, R.color.cloq_on_snackbar);
         Snackbar snackbar = Snackbar.make(anchor, text, Snackbar.LENGTH_LONG)
-            .setTextMaxLines(3)
+            .setTextMaxLines(2)
             .setTextColor(onSnackbar)
             .setActionTextColor(onSnackbar);
         snackbar.setAction(android.R.string.ok, v -> snackbar.dismiss());
         SnackbarManager.show(snackbar, font);
         androidx.core.view.ViewCompat.setStateDescription(anchor, text);
+    }
+
+    /** Narrow weekday names when they are unambiguous (Hebrew "א׳"), otherwise short ones ("Sun"). */
+    private static String[] dayNames() {
+        String[] narrow = new String[8];
+        SimpleDateFormat format;
+        try {
+            format = new SimpleDateFormat("ccccc", Locale.getDefault());
+        } catch (IllegalArgumentException plainJvm) {
+            return new DateFormatSymbols().getShortWeekdays();
+        }
+        Calendar day = Calendar.getInstance();
+        Set<String> distinct = new HashSet<>();
+        for (int d = Calendar.SUNDAY; d <= Calendar.SATURDAY; d++) {
+            day.set(Calendar.DAY_OF_WEEK, d);
+            narrow[d] = format.format(day.getTime());
+            distinct.add(narrow[d]);
+        }
+        return distinct.size() == 7 ? narrow : new DateFormatSymbols().getShortWeekdays();
     }
 
     private static String time(Context context, long millis) {
@@ -187,7 +232,7 @@ public final class CloqLook {
     private static String day(Context context, long millis, int daysAway) {
         String skeleton = daysAway < 7 ? "EEE" : "MMMd";
         return DateFormat.format(DateFormat.getBestDateTimePattern(
-            java.util.Locale.getDefault(), skeleton), millis).toString();
+            Locale.getDefault(), skeleton), millis).toString();
     }
 
     static int daysBetween(long fromMillis, long toMillis) {
