@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- Quiet palette: neutral grays, one teal accent, blue-gray top bar. -->
+<!-- Quiet palette: neutral grays, one cyan accent, blue-gray top bar. -->
 <resources>
-    <color name="md_theme_primary">#009688</color>
-    <color name="md_theme_onPrimary">#FFFFFF</color>
-    <color name="md_theme_primaryContainer">#00695C</color>
-    <color name="md_theme_onPrimaryContainer">#E0F2F1</color>
-    <color name="md_theme_inversePrimary">#00796B</color>
-    <color name="md_theme_secondary">#80CBC4</color>
-    <color name="md_theme_onSecondary">#00332D</color>
+    <color name="md_theme_primary">#4FC4D8</color>
+    <color name="md_theme_onPrimary">#00252E</color>
+    <color name="md_theme_primaryContainer">#0D6476</color>
+    <color name="md_theme_onPrimaryContainer">#D6F4FA</color>
+    <color name="md_theme_inversePrimary">#1590AD</color>
+    <color name="md_theme_secondary">#8FD3E0</color>
+    <color name="md_theme_onSecondary">#00303A</color>
     <color name="md_theme_secondaryContainer">#37474F</color>
     <color name="md_theme_onSecondaryContainer">#ECEFF1</color>
     <color name="md_theme_tertiary">#B0BEC5</color>
@@ -31,6 +31,6 @@
     <color name="cloq_status_bar">#455A64</color>
     <color name="cloq_top_bar">#607D8B</color>
     <color name="cloq_on_top_bar">#FFFFFF</color>
-    <color name="cloq_snackbar">#009688</color>
-    <color name="cloq_on_snackbar">#000000</color>
+    <color name="cloq_snackbar">#4FC4D8</color>
+    <color name="cloq_on_snackbar">#00252E</color>
 </resources>

@@ -55,9 +55,10 @@ public final class CloqLook {
         WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView())
             .setAppearanceLightStatusBars(false);
 
-        ColorStateList white = ColorStateList.valueOf(onTopBar);
+        ColorStateList onPrimary = ColorStateList.valueOf(
+            MaterialColors.getColor(binding.fab, com.google.android.material.R.attr.colorOnPrimary));
         for (FloatingActionButton button : new FloatingActionButton[]{binding.fab, binding.leftButton, binding.rightButton}) {
-            button.setImageTintList(white);
+            button.setImageTintList(onPrimary);
             button.setShapeAppearanceModel(ShapeAppearanceModel.builder()
                 .setAllCornerSizes(new RelativeCornerSize(0.5f)).build());
         }
