@@ -247,6 +247,10 @@ public class AlarmDisplayPreviewActivity extends BaseActivity implements View.On
         }
 
         initDefaultSnoozeValue();
+        // Cloq: matches AlarmActivity, which drops the slider when snooze is off.
+        if (isDefaultSnoozeDisabled()) {
+            mIsSwipeActionEnabled = false;
+        }
 
         // Honor rotation on tablets; fix the orientation on phones.
         if (isPortrait()) {

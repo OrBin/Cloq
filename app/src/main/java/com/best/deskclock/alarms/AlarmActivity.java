@@ -890,6 +890,11 @@ public class AlarmActivity extends BaseActivity implements View.OnClickListener,
 
         initDefaultSnoozeValue();
 
+        // Cloq: without snooze, show a single dismiss button instead of a two-way slider.
+        if (isSnoozeDisabledForAlarm()) {
+            mIsSwipeActionEnabled = false;
+        }
+
         finishUiInitialization();
     }
 
