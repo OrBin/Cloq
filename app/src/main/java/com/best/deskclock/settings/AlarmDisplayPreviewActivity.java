@@ -705,16 +705,13 @@ public class AlarmDisplayPreviewActivity extends BaseActivity implements View.On
         mBinding.snoozeText.setTypeface(getGeneralBoldTypeface());
         mBinding.snoozeText.setTextColor(mSnoozeTitleColor);
         int snoozeTextRes = isCurrentSnoozeDisabled()
-            ? (mIsDeletedAfterUse ? R.string.delete : R.string.button_action_dismiss)
+            ? R.string.button_action_dismiss
             : R.string.button_action_snooze;
         mBinding.snoozeText.setText(getString(snoozeTextRes));
 
         mBinding.dismissText.setTypeface(getGeneralBoldTypeface());
         mBinding.dismissText.setTextColor(mDismissTitleColor);
-        mBinding.dismissText.setText(getString(mIsDeletedAfterUse
-            ? R.string.delete
-            : R.string.button_action_dismiss
-        ));
+        mBinding.dismissText.setText(getString(R.string.button_action_dismiss));
     }
 
     /**
@@ -821,7 +818,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity implements View.On
         mBinding.snoozeButton.setVisibility(GONE);
         mBinding.dismissButton.setVisibility(GONE);
 
-        int dismissTextRes = mIsDeletedAfterUse ? R.string.delete : R.string.button_action_dismiss;
+        int dismissTextRes = R.string.button_action_dismiss;
         int dismissDescRes = mIsDeletedAfterUse
             ? R.string.description_dismiss_button_for_occasional_alarm
             : R.string.description_dismiss_button;
@@ -852,7 +849,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity implements View.On
         mBinding.snoozeButton.setVisibility(VISIBLE);
         mBinding.snoozeButton.setOnClickListener(this);
 
-        int dismissTextRes = mIsDeletedAfterUse ? R.string.delete : R.string.button_action_dismiss;
+        int dismissTextRes = R.string.button_action_dismiss;
         int dismissDescRes = mIsDeletedAfterUse
             ? R.string.description_dismiss_button_for_occasional_alarm
             : R.string.description_dismiss_button;
@@ -1044,9 +1041,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity implements View.On
 
         boolean isDefault = mSnoozeSelectorIndex == 0;
         int textRes = isDefault
-            ? mIsDeletedAfterUse
-            ? R.string.delete
-            : R.string.button_action_dismiss
+            ? R.string.button_action_dismiss
             : R.string.button_action_snooze;
 
         if (mIsSwipeActionEnabled) {
