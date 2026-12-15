@@ -2,6 +2,8 @@
 
 package com.best.deskclock.cloq;
 
+import static com.best.deskclock.settings.PreferencesDefaultValues.SPINNER_TIME_PICKER_STYLE;
+
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
@@ -36,14 +38,14 @@ import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.databinding.CloqAlarmEditorBinding;
+import com.best.deskclock.dialogfragment.MaterialTimePickerDialogFragment;
+import com.best.deskclock.dialogfragment.SpinnerTimePickerDialogFragment;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
-import com.google.android.material.timepicker.MaterialTimePicker;
-import com.google.android.material.timepicker.TimeFormat;
 
 import java.util.Calendar;
 import java.util.List;
@@ -147,6 +149,7 @@ public final class CloqAlarmEditor extends DialogFragment {
             mBinding.cloqNote.setText(mAlarm.label);
             mBinding.cloqAutoDelete.setChecked(mAlarm.deleteAfterUse);
         }
+        listenTime();
         restorePickerListeners();
         render();
     }
@@ -292,14 +295,36 @@ public final class CloqAlarmEditor extends DialogFragment {
         }
     }
 
+    /** Honors the time picker style chosen in the upstream alarm settings. */
     private void showTimePicker() {
-        MaterialTimePicker picker = new MaterialTimePicker.Builder()
-            .setTimeFormat(DateFormat.is24HourFormat(requireContext()) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
-            .setHour(mAlarm.hour)
-            .setMinute(mAlarm.minutes)
-            .build();
-        picker.show(getChildFragmentManager(), TAG_TIME);
-        listenTime(picker);
+        FragmentManager fm = getChildFragmentManager();
+        if (fm.findFragmentByTag(TAG_TIME) != null) {
+            return;
+        }
+        var prefs = DeskClockApplication.getDefaultSharedPreferences(requireContext());
+        String style = SettingsDAO.getMaterialTimePickerStyle(prefs);
+        if (style.equals(SPINNER_TIME_PICKER_STYLE)) {
+            SpinnerTimePickerDialogFragment.show(fm, SpinnerTimePickerDialogFragment.newInstance(mAlarm.hour, mAlarm.minutes));
+        } else {
+            MaterialTimePickerDialogFragment.show(requireContext(), fm, TAG_TIME, mAlarm.hour, mAlarm.minutes, style,
+                ThemeUtils.loadFont(SettingsDAO.getAlarmFont(prefs)), ThemeUtils.loadFont(SettingsDAO.getGeneralFont(prefs)));
+        }
+    }
+
+    private void listenTime() {
+        FragmentManager fm = getChildFragmentManager();
+        fm.setFragmentResultListener(MaterialTimePickerDialogFragment.REQUEST_KEY, getViewLifecycleOwner(),
+            (key, result) -> setTime(result.getInt(MaterialTimePickerDialogFragment.BUNDLE_KEY_HOURS),
+                result.getInt(MaterialTimePickerDialogFragment.BUNDLE_KEY_MINUTES)));
+        fm.setFragmentResultListener(SpinnerTimePickerDialogFragment.REQUEST_KEY, getViewLifecycleOwner(),
+            (key, result) -> setTime(result.getInt(SpinnerTimePickerDialogFragment.BUNDLE_KEY_HOURS),
+                result.getInt(SpinnerTimePickerDialogFragment.BUNDLE_KEY_MINUTES)));
+    }
+
+    private void setTime(int hour, int minute) {
+        mAlarm.hour = hour;
+        mAlarm.minutes = minute;
+        render();
     }
 
     private void showDatePicker() {
@@ -318,21 +343,9 @@ public final class CloqAlarmEditor extends DialogFragment {
 
     @SuppressWarnings("unchecked")
     private void restorePickerListeners() {
-        if (getChildFragmentManager().findFragmentByTag(TAG_TIME) instanceof MaterialTimePicker time) {
-            listenTime(time);
-        }
         if (getChildFragmentManager().findFragmentByTag(TAG_DATE) instanceof MaterialDatePicker<?> date) {
             listenDate((MaterialDatePicker<Long>) date);
         }
-    }
-
-    private void listenTime(MaterialTimePicker picker) {
-        picker.clearOnPositiveButtonClickListeners();
-        picker.addOnPositiveButtonClickListener(v -> {
-            mAlarm.hour = picker.getHour();
-            mAlarm.minutes = picker.getMinute();
-            render();
-        });
     }
 
     private void listenDate(MaterialDatePicker<Long> picker) {
