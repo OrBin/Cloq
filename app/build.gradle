@@ -24,7 +24,7 @@ android {
             // Bump for each Cloq release on the same upstream version. Upstream bumps keep codes increasing.
             def cloqRelease = 1
             versionCode = android.defaultConfig.versionCode * 100 + cloqRelease
-            versionNameSuffix = "-cloq.${cloqRelease}"
+            versionNameSuffix = "+cloq.${cloqRelease}"
         }
     }
 
