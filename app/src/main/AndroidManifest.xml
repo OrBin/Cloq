@@ -34,9 +34,6 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission
-        android:name="android.permission.ACCESS_NETWORK_STATE"
-        tools:node="remove" />
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -331,7 +328,7 @@
         <service
             android:name="com.best.deskclock.screensaver.Screensaver"
             android:exported="true"
-            android:label="@string/app_label"
+            android:label="@string/cloq_app_name"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />

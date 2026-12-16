@@ -39,6 +39,7 @@ import androidx.core.app.ServiceCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AlarmAlertWakeLock;
+import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.provider.Alarm;
@@ -668,6 +669,8 @@ public class AlarmService extends Service {
             .putExtra(EXTRA_ALARM_ID, mCurrentAlarm.mAlarmId != null ? mCurrentAlarm.mAlarmId : Alarm.INVALID_ID)
             .putExtra(EXTRA_ALARM_LABEL, mCurrentAlarm.mLabel);
         sendBroadcast(intent);
+
+        HaSync.recordEvent(this, HaSync.Event.STARTED, mCurrentAlarm, mCurrentAlarm.getAlarmTime(), null);
 
         attachListeners();
     }

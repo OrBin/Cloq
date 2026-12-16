@@ -277,7 +277,7 @@
             android:title="@string/sort_alarm_title"
             android:entries="@array/sort_alarm_entries"
             android:entryValues="@array/sort_alarm_values"
-            android:defaultValue="0"
+            android:defaultValue="1"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
@@ -285,7 +285,7 @@
             android:key="key_display_enabled_alarms_first"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/display_enabled_alarms_first_title"
-            android:defaultValue="false"
+            android:defaultValue="true"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
@@ -378,7 +378,7 @@
             android:layout="@layout/settings_preference_layout"
             android:title="@string/enable_alarm_fab_long_press_title"
             android:summary="@string/enable_alarm_fab_long_press_summary"
-            android:defaultValue="false"
+            android:defaultValue="true"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
@@ -411,7 +411,7 @@
             android:key="key_display_time_remaining_until_next_alarm"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/display_time_remaining_until_next_alarm_title"
-            android:defaultValue="false"
+            android:defaultValue="true"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 

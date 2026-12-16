@@ -27,7 +27,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
-import androidx.core.view.ViewCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.data.DataModel;
@@ -35,8 +34,6 @@ import com.best.deskclock.events.Events;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.uicomponents.toast.CustomToast;
-import com.best.deskclock.uicomponents.toast.SnackbarManager;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -542,7 +539,8 @@ public class AlarmUtils {
     }
 
     public static String formatTimeRemainingUntilNextAlarm(@NonNull Context context, long delta) {
-        return formatTimeRemaining(context, delta, R.array.time_remaining_until_next_alarm_set);
+        String remaining = formatTimeRemaining(context, delta, R.array.time_remaining_until_next_alarm_set);
+        return delta < DateUtils.MINUTE_IN_MILLIS ? remaining : context.getString(R.string.cloq_in_time, remaining);
     }
 
     @VisibleForTesting
@@ -620,10 +618,7 @@ public class AlarmUtils {
     }
 
     public static void popAlarmSetSnackbar(@NonNull View snackbarAnchor, @NonNull Typeface font,  long alarmTime) {
-        final long alarmTimeDelta = alarmTime - Utils.currentTimeMillis();
-        final String text = formatElapsedTimeUntilAlarm(snackbarAnchor.getContext(), alarmTimeDelta);
-        SnackbarManager.show(Snackbar.make(snackbarAnchor, text, Snackbar.LENGTH_SHORT), font);
-        ViewCompat.setStateDescription(snackbarAnchor, text);
+        com.best.deskclock.cloq.CloqLook.showGoesOff(snackbarAnchor, font, alarmTime);
     }
 
     /**

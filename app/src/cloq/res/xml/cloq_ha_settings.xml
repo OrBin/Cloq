@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <SwitchPreferenceCompat
+        android:key="cloq_ha_enabled"
+        android:persistent="false"
+        android:title="@string/cloq_ha_enabled"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_connection"
+        android:persistent="false"
+        android:title="@string/cloq_ha_connection"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_local"
+        android:persistent="false"
+        android:title="@string/cloq_ha_local"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_wifi"
+        android:persistent="false"
+        android:title="@string/cloq_ha_allow_wifi"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_test"
+        android:persistent="false"
+        android:title="@string/cloq_ha_test"
+        android:summary="@string/cloq_ha_test_summary"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_status"
+        android:persistent="false"
+        android:selectable="false"
+        android:title="@string/cloq_ha_last_sync"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_battery"
+        android:persistent="false"
+        android:title="@string/cloq_ha_battery"
+        app:iconSpaceReserved="false" />
+    <Preference
+        android:key="cloq_ha_samsung"
+        android:persistent="false"
+        android:title="@string/cloq_ha_samsung"
+        android:summary="@string/cloq_ha_samsung_help"
+        app:iconSpaceReserved="false" />
+</PreferenceScreen>

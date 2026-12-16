@@ -36,6 +36,8 @@ import androidx.core.content.ContextCompat;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AlarmAlertWakeLock;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.cloq.NextOccurrence;
+import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
@@ -176,6 +178,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         }
 
         updateNextAlarmInAlarmManager(context, nextAlarm);
+        HaSync.alarmChanged(context);
 
         // Important: Do not proceed if the user is locked (direct boot mode).
         // Updating widgets may fail because credential-protected storage
@@ -262,7 +265,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
         } else {
             AlarmInstance nextRepeatedInstance;
 
-            if (SettingsDAO.isDismissButtonDisplayedWhenAlarmEnabled(prefs)) {
+            if (instance.mCloqSkipped || instance.mCloqOriginalWallTime != 0) {
+                nextRepeatedInstance = alarm.createInstanceAfter(NextOccurrence.nextRegularAnchor(instance, getCurrentTime()));
+            } else if (SettingsDAO.isDismissButtonDisplayedWhenAlarmEnabled(prefs)) {
                 // If the Dismiss button is permanently displayed, create the next instance only from the current instance.
                 nextRepeatedInstance = alarm.createInstanceAfter(instance.getAlarmTime());
             } else {
@@ -485,6 +490,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // Calculate the new snooze alarm time
         newAlarmTime.add(Calendar.MINUTE, snoozeMinutes);
 
+        Calendar snoozedAlarmTime = instance.getAlarmTime();
         // Update alarm state and new alarm time in db.
         SimpleDateFormat logFormat = new SimpleDateFormat("MM/dd/yyyy HH:mm:ss", Locale.US);
         LogUtils.i("Setting snoozed state to instance " + instance.mId + " for " + logFormat.format(newAlarmTime.getTime()));
@@ -523,6 +529,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Instance time changed, so find next alarm that will fire and notify system
         updateNextAlarm(context);
+        HaSync.recordEvent(context, HaSync.Event.SNOOZED, instance, snoozedAlarmTime, instance.getAlarmTime());
     }
 
     /**
@@ -633,8 +640,12 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Already pre-dismissed instances are only being re-registered. Their parent was
         // rescheduled when the user originally dismissed them.
-        if (instance.mAlarmId != null && !alreadyPreDismissed) {
-            updateParentAlarm(context, prefs, instance);
+        if (alarm != null && (!alreadyPreDismissed || (instance.mCloqSkipped && alarm.daysOfWeek.isRepeating()
+                && AlarmInstance.getNextActiveInstanceByAlarmId(contentResolver, alarm.id) == null))) {
+            // A skipped one-time alarm keeps its parent until the undo window closes.
+            if (!instance.mCloqSkipped || alarm.daysOfWeek.isRepeating()) {
+                updateParentAlarm(context, prefs, instance);
+            }
 
             AlarmInstance nextInstance = AlarmInstance.getNextActiveInstanceByAlarmId(contentResolver, instance.mAlarmId);
             AlarmVisualCache.cacheDismissedAlarm(instance.mAlarmId, nextInstance);
@@ -681,6 +692,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
                                                      @NonNull AlarmInstance instance, boolean showToast) {
 
         final boolean wasPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
+        final boolean wasFiringOrSnoozed = instance.mAlarmState == AlarmInstance.FIRED_STATE
+            || instance.mAlarmState == AlarmInstance.SNOOZE_STATE;
         LogUtils.i("Deleting instance " + instance.mId
             + (wasPreDismissed ? " without updating parent alarm." : " and updating parent alarm."));
 
@@ -713,7 +726,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // Pre-dismissed instances reschedule their parent when they enter PREDISMISSED_STATE.
         // When their original firing time arrives, only retire the skipped instance. Rescheduling
         // again can recreate the already skipped next occurrence as a normal active instance.
-        if (instance.mAlarmId != null && !wasPreDismissed) {
+        if (instance.mAlarmId != null && (!wasPreDismissed
+                || (instance.mCloqSkipped && alarm != null && !alarm.daysOfWeek.isRepeating()))) {
             updateParentAlarm(context, prefs, instance);
         }
 
@@ -727,6 +741,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Instance is not valid anymore, so find next alarm that will fire and notify system
         updateNextAlarm(context);
+        if (wasFiringOrSnoozed) {
+            HaSync.recordEvent(context, HaSync.Event.DISMISSED, instance, instance.getAlarmTime(), null);
+        }
     }
 
     /**
@@ -850,8 +867,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 alarm.updateAlarm(cr);
 
                 // If the hours and minutes of the instance differ from those of the parent alarm, it is a Snooze.
-                boolean wasSnoozed = alarmTime.get(Calendar.HOUR_OF_DAY) != alarm.hour
-                    || alarmTime.get(Calendar.MINUTE) != alarm.minutes;
+                boolean wasSnoozed = instance.mCloqOriginalWallTime == 0
+                    && (alarmTime.get(Calendar.HOUR_OF_DAY) != alarm.hour || alarmTime.get(Calendar.MINUTE) != alarm.minutes);
 
                 if (wasSnoozed) {
                     // We explicitly restore the SNOOZE_STATE to the database.
@@ -932,7 +949,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * @param context application context
      * @param prefs   the {@link SharedPreferences} containing the user settings
      */
-    public static void fixAlarmInstances(@NonNull Context context, @NonNull SharedPreferences prefs) {
+    public static synchronized void fixAlarmInstances(@NonNull Context context, @NonNull SharedPreferences prefs) {
         LogUtils.i("Fixing alarm instances");
         // Register all instances after major time changes or when phone restarts
         final ContentResolver contentResolver = context.getContentResolver();
@@ -953,7 +970,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
             }
             final Calendar priorAlarmTime = alarm.getPreviousAlarmTime();
             final Calendar missedTTLTime = instance.getMissedTimeToLive();
-            if (currentTime.before(priorAlarmTime) || currentTime.after(missedTTLTime)) {
+            boolean preserveOccurrence = instance.mCloqSkipped || (instance.mCloqOriginalWallTime != 0
+                && currentTime.before(instance.getAlarmTime()));
+            if (!preserveOccurrence && (currentTime.before(priorAlarmTime) || currentTime.after(missedTTLTime))) {
                 final Calendar oldAlarmTime = instance.getAlarmTime();
                 final Calendar newAlarmTime = alarm.getNextAlarmTime(currentTime);
                 final SimpleDateFormat logFormat = new SimpleDateFormat("MM/dd/yyyy hh:mm a", Locale.US);
@@ -1001,7 +1020,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         }
     }
 
-    public static void handleIntent(@NonNull Context context, @NonNull SharedPreferences prefs, @NonNull Intent intent) {
+    public static synchronized void handleIntent(@NonNull Context context, @NonNull SharedPreferences prefs, @NonNull Intent intent) {
         final String action = intent.getAction();
         LogUtils.v("AlarmStateManager received intent " + intent);
         if (CHANGE_STATE_ACTION.equals(action)) {
@@ -1021,6 +1040,13 @@ public final class AlarmStateManager extends BroadcastReceiver {
             int globalId = SettingsDAO.getGlobalIntentId(prefs);
             int intentId = intent.getIntExtra(ALARM_GLOBAL_ID_EXTRA, -1);
             int alarmState = intent.getIntExtra(ALARM_STATE_EXTRA, -1);
+            if (intent.hasCategory(ALARM_MANAGER_TAG)
+                    && (intent.getLongExtra("cloq_alarm_time", instance.getAlarmTime().getTimeInMillis())
+                        != instance.getAlarmTime().getTimeInMillis()
+                    || intent.getIntExtra("cloq_expected_state", instance.mAlarmState) != instance.mAlarmState
+                    || intent.getLongExtra("cloq_trigger_time", Long.MIN_VALUE) > getCurrentTime().getTimeInMillis())) {
+                return;
+            }
             if (intentId != globalId) {
                 LogUtils.i("IntentId: " + intentId + " GlobalId: " + globalId + " AlarmState: " + alarmState);
                 // Allows to dismiss/snooze requests to go through
@@ -1146,6 +1172,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
             final Intent stateChangeIntent = createStateChangeIntent(
                 context, instance, ALARM_MANAGER_TAG, newState, SettingsDAO.getGlobalIntentId(prefs));
+            stateChangeIntent.putExtra("cloq_alarm_time", instance.getAlarmTime().getTimeInMillis());
+            stateChangeIntent.putExtra("cloq_expected_state", instance.mAlarmState);
+            stateChangeIntent.putExtra("cloq_trigger_time", timeInMillis);
             // Treat alarm state change as high priority, use foreground broadcasts
             stateChangeIntent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
 

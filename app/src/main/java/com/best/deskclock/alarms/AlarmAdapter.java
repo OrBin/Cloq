@@ -22,7 +22,6 @@ import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -30,7 +29,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TimeZone;
+import java.util.Locale;
 
 public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
 
@@ -39,7 +38,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
     private static final String PAYLOAD_UPDATE_SYNC_ICON = "PAYLOAD_UPDATE_SYNC_ICON";
 
     private UiConfig.Fonts mFonts;
-    private final UiConfig.DateFormat mDateFormat;
+    private final Locale mLocale;
     private final UiConfig.Screen mScreen;
     private final UiConfig.Haptics mHaptics;
     private List<AlarmItemHolder> mItems = new ArrayList<>();
@@ -53,8 +52,6 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
     private CharSequence mFormat12;
     private CharSequence mFormat24;
     private final AlarmTimeQuery.TimeWords mTimeWords;
-    private final SimpleDateFormat mDateFormatNoYear;
-    private final SimpleDateFormat mDateFormatWithYear;
     private final boolean mUseExpressiveBackground;
 
     private final Drawable.ConstantState mBgSingle;
@@ -63,7 +60,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
     private final Drawable.ConstantState mBgBottom;
     private final Drawable.ConstantState mBgStandard;
 
-    public AlarmAdapter(@NonNull Context context, @NonNull UiConfig.Fonts fonts, @NonNull UiConfig.DateFormat dateConfig,
+    public AlarmAdapter(@NonNull Context context, @NonNull UiConfig.Fonts fonts, @NonNull Locale locale,
                         @NonNull UiConfig.Screen screen, @NonNull UiConfig.CardStyle cardStyle, @NonNull UiConfig.Haptics haptics,
                         @NonNull Weekdays.Order weekdayOrder, @NonNull Set<String> statusIconsToDisplay, boolean is24HourMode,
                         @NonNull AlarmStateProvider stateProvider) {
@@ -71,15 +68,13 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
         setHasStableIds(true);
 
         mFonts = fonts;
-        mDateFormat = dateConfig;
+        mLocale = locale;
         mScreen = screen;
         mHaptics = haptics;
         mWeekdayOrder = weekdayOrder;
         mStatusIconsToDisplay = statusIconsToDisplay;
         mStateProvider = stateProvider;
         mIs24HourMode = is24HourMode;
-        mDateFormatNoYear = new SimpleDateFormat(dateConfig.pattern(), dateConfig.locale());
-        mDateFormatWithYear = new SimpleDateFormat(dateConfig.patternWithYear(), dateConfig.locale());
         mUseExpressiveBackground = !screen.isTablet() && !screen.isLandscape();
 
         if (mUseExpressiveBackground) {
@@ -106,7 +101,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
         }
 
         mTimeWords = AlarmTimeQuery.TimeWords.of(
-            dateConfig.locale(),
+            locale,
             context.getString(R.string.hours_label)
         );
 
@@ -115,7 +110,6 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
 
     public boolean is24HourFormat() { return mIs24HourMode; }
     public UiConfig.Fonts getFonts() { return mFonts; }
-    public UiConfig.DateFormat getDateFormat() { return mDateFormat; }
     public UiConfig.Screen getScreen() { return mScreen; }
     public UiConfig.Haptics getHaptics() { return mHaptics; }
     public Weekdays.Order getWeekdayOrder() { return mWeekdayOrder; }
@@ -129,11 +123,6 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
     public Drawable.ConstantState getBgStandard() { return mBgStandard; }
     public CharSequence getFormat12() { return mFormat12; }
     public CharSequence getFormat24() { return mFormat24; }
-    public SimpleDateFormat getDateFormat(@NonNull TimeZone timeZone, boolean withYear) {
-        SimpleDateFormat sdf = withYear ? mDateFormatWithYear : mDateFormatNoYear;
-        sdf.setTimeZone(timeZone);
-        return sdf;
-    }
 
     @NonNull
     @Override
@@ -245,7 +234,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmItemViewHolder> {
         } else {
             mItems = new ArrayList<>();
 
-            String cleanedQuery = Utils.removeSpecialCharacters(query).toLowerCase(mDateFormat.locale());
+            String cleanedQuery = Utils.removeSpecialCharacters(query).toLowerCase(mLocale);
             final AlarmTimeQuery timeQuery = AlarmTimeQuery.parse(query, mTimeWords);
 
             for (AlarmItemHolder holder : mAllItems) {

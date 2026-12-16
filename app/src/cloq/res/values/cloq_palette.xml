@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Quiet palette: neutral grays, one cyan accent, blue-gray top bar. -->
+<resources>
+    <color name="md_theme_primary">#1586AD</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#C4EAF5</color>
+    <color name="md_theme_onPrimaryContainer">#002029</color>
+    <color name="md_theme_inversePrimary">#55BDDA</color>
+    <color name="md_theme_secondary">#607D8B</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#CFD8DC</color>
+    <color name="md_theme_onSecondaryContainer">#263238</color>
+    <color name="md_theme_tertiary">#546E7A</color>
+    <color name="md_theme_onTertiary">#FFFFFF</color>
+    <color name="md_theme_tertiaryContainer">#CFD8DC</color>
+    <color name="md_theme_onTertiaryContainer">#263238</color>
+    <color name="md_theme_outline">#9E9E9E</color>
+    <color name="md_theme_outlineVariant">#E0E0E0</color>
+    <color name="md_theme_background">#F5F5F5</color>
+    <color name="md_theme_onBackground">#212121</color>
+    <color name="md_theme_surface">#FFFFFF</color>
+    <color name="md_theme_onSurface">#212121</color>
+    <color name="md_theme_surfaceVariant">#FFFFFF</color>
+    <color name="md_theme_onSurfaceVariant">#757575</color>
+    <color name="md_theme_inverseSurface">#303030</color>
+    <color name="md_theme_inverseOnSurface">#F5F5F5</color>
+    <color name="md_theme_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_theme_surfaceContainerHighest">#E0E0E0</color>
+    <color name="cloq_status_bar">#455A64</color>
+    <color name="cloq_top_bar">#607D8B</color>
+    <color name="cloq_on_top_bar">#FFFFFF</color>
+    <color name="cloq_snackbar">#1586AD</color>
+    <color name="cloq_on_snackbar">#FFFFFF</color>
+</resources>

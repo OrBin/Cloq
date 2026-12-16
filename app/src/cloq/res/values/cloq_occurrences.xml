@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="cloq_alarm_options">Alarm options</string>
+    <string name="cloq_toggle_alarm">Enable or disable %1$s</string>
+    <string name="cloq_no_alarm_scheduled">No alarms set</string>
+    <string name="cloq_in_time">In %1$s</string>
+
+    <string name="cloq_menu_edit">Edit</string>
+    <string name="cloq_menu_enable">Turn on</string>
+    <string name="cloq_menu_disable">Turn off</string>
+    <string name="cloq_menu_skip">Skip next</string>
+    <string name="cloq_menu_unskip">Undo skip</string>
+    <string name="cloq_menu_adjust">Change next time</string>
+    <string name="cloq_menu_revert">Revert to normal time</string>
+    <string name="cloq_menu_delete">Delete</string>
+    <string name="cloq_menu_copy">Duplicate</string>
+    <string name="cloq_menu_test">Preview</string>
+
+    <string name="cloq_header" translatable="false">%1$s · %2$s</string>
+    <string name="cloq_disabled">Off</string>
+    <string name="cloq_once">Once</string>
+    <string name="cloq_less_than_minute">less than a minute</string>
+    <plurals name="cloq_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="cloq_hours">
+        <item quantity="one">%d h</item>
+        <item quantity="other">%d h</item>
+    </plurals>
+    <plurals name="cloq_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+
+
+    <string name="cloq_goes_off_in">Rings in %1$s · %2$s</string>
+    <string name="cloq_occurrence_changed">This occurrence has changed or the selected time has passed.</string>
+    <string name="cloq_pick_valid_time">Choose a time that is still ahead and before the following occurrence.</string>
+
+    <string name="cloq_editor_recurrence">Repeat</string>
+    <string name="cloq_recurrence_days">Weekly</string>
+    <string name="cloq_recurrence_once">Once</string>
+    <string name="cloq_recurrence_date">On a date</string>
+    <string name="cloq_editor_time">Time</string>
+    <string name="cloq_editor_days">Days</string>
+    <string name="cloq_editor_date">Date</string>
+    <string name="cloq_editor_note">Note</string>
+    <string name="cloq_editor_auto_delete">Auto-delete</string>
+    <string name="cloq_editor_auto_delete_box">Delete after it rings</string>
+    <string name="cloq_editor_more">Sound, vibration and more</string>
+    <string name="cloq_editor_more_summary">Ringtone, vibration, snooze, volume and dismiss challenge</string>
+    <string name="cloq_editor_save">Save</string>
+    <string name="cloq_editor_close">Close</string>
+    <string name="cloq_editor_title_new">New alarm</string>
+    <string name="cloq_editor_title_edit">Edit alarm</string>
+    <string name="cloq_editor_pick_day">Choose at least one day, or select Once.</string>
+    <string name="cloq_editor_in_past">Choose a date and time that is still ahead.</string>
+    <string name="cloq_in_remaining">in %1$s</string>
+    <string name="cloq_title_soon">Next: %1$s · in %2$s</string>
+    <string name="cloq_title_later">Next: %1$s %2$s</string>
+    <string name="cloq_every_day">Every day</string>
+    <string name="cloq_day_range" translatable="false">%1$s–%2$s</string>
+</resources>

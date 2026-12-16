@@ -104,7 +104,7 @@ public class KeepAliveService extends Service {
 
         return new NotificationCompat.Builder(context, FOREGROUND_SERVICE_CHANNEL_ID)
             .setContentTitle(localizedContext.getString(Utils.getStringResByBuildType(
-                R.string.app_label, R.string.app_label_debug, R.string.app_label_nightly)))
+                R.string.cloq_app_name, R.string.cloq_app_name_debug, R.string.cloq_app_name_nightly)))
             .setContentText(localizedContext.getString(R.string.foreground_service_message))
             .setColor(ContextCompat.getColor(context, R.color.notificationColor))
             .setSmallIcon(R.drawable.ic_tab_alarm_static)

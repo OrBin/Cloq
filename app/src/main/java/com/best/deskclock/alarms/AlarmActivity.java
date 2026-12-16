@@ -890,6 +890,11 @@ public class AlarmActivity extends BaseActivity implements View.OnClickListener,
 
         initDefaultSnoozeValue();
 
+        // Cloq: without snooze, show a single dismiss button instead of a two-way slider.
+        if (isSnoozeDisabledForAlarm()) {
+            mIsSwipeActionEnabled = false;
+        }
+
         finishUiInitialization();
     }
 
@@ -1141,17 +1146,12 @@ public class AlarmActivity extends BaseActivity implements View.OnClickListener,
         mBinding.snoozeText.setTypeface(getGeneralBoldTypeface());
         mBinding.snoozeText.setTextColor(mSnoozeTitleColor);
         int snoozeTextRes = isSnoozeDisabledForAlarmInstance()
-            ? (isOccasionalAlarmDeletedAfterUse()
-            ? R.string.delete
-            : R.string.button_action_dismiss)
+            ? R.string.button_action_dismiss
             : R.string.button_action_snooze;
 
         mBinding.snoozeText.setText(getString(snoozeTextRes));
 
-        mBinding.dismissText.setText(getString(isOccasionalAlarmDeletedAfterUse()
-            ? R.string.delete
-            : R.string.button_action_dismiss
-        ));
+        mBinding.dismissText.setText(getString(R.string.button_action_dismiss));
         mBinding.dismissText.setTypeface(getGeneralBoldTypeface());
         mBinding.dismissText.setTextColor(mDismissTitleColor);
     }
@@ -1263,7 +1263,7 @@ public class AlarmActivity extends BaseActivity implements View.OnClickListener,
         mBinding.dismissOnlyButton.setBackgroundColor(SettingsDAO.getDismissButtonColor(getPrefs(), this));
         mBinding.dismissOnlyButton.setTextColor(mDismissTitleColor);
         mBinding.dismissOnlyButton.setTypeface(getGeneralBoldTypeface());
-        mBinding.dismissOnlyButton.setText(getString(isOccasionalAlarmDeletedAfterUse() ? R.string.delete : R.string.button_action_dismiss));
+        mBinding.dismissOnlyButton.setText(getString(R.string.button_action_dismiss));
         mBinding.dismissOnlyButton.setContentDescription(getString(isOccasionalAlarmDeletedAfterUse()
             ? R.string.description_dismiss_button_for_occasional_alarm
             : R.string.description_dismiss_button
@@ -1291,7 +1291,7 @@ public class AlarmActivity extends BaseActivity implements View.OnClickListener,
 
         mBinding.dismissButton.setBackgroundColor(SettingsDAO.getDismissButtonColor(getPrefs(), this));
         mBinding.dismissButton.setTextColor(mDismissTitleColor);
-        mBinding.dismissButton.setText(getString(isOccasionalAlarmDeletedAfterUse() ? R.string.delete : R.string.button_action_dismiss));
+        mBinding.dismissButton.setText(getString(R.string.button_action_dismiss));
         mBinding.dismissButton.setTypeface(getGeneralBoldTypeface());
         mBinding.dismissButton.setContentDescription(getString(isOccasionalAlarmDeletedAfterUse()
             ? R.string.description_dismiss_button_for_occasional_alarm
@@ -1480,9 +1480,7 @@ public class AlarmActivity extends BaseActivity implements View.OnClickListener,
 
         boolean isDefault = mSnoozeSelectorIndex == 0;
         int textRes = isDefault
-            ? isOccasionalAlarmDeletedAfterUse()
-            ? R.string.delete
-            : R.string.button_action_dismiss
+            ? R.string.button_action_dismiss
             : R.string.button_action_snooze;
 
         if (mIsSwipeActionEnabled) {

@@ -41,6 +41,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.BaseSettingsScreenFragment;
 import com.best.deskclock.base.KeepAliveService;
+import com.best.deskclock.cloq.ha.HaSettingsActivity;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.tiles.AlarmTileService;
@@ -229,6 +230,10 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mInterfaceCustomizationPref = findPreference(KEY_INTERFACE_CUSTOMIZATION);
             mClockSettingsPref = findPreference(KEY_CLOCK_SETTINGS);
             mAlarmSettingsPref = findPreference(KEY_ALARM_SETTINGS);
+            findPreference("key_cloq_home_assistant").setOnPreferenceClickListener(preference -> {
+                startActivity(new Intent(requireContext(), HaSettingsActivity.class));
+                return true;
+            });
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
             mStopwatchSettingsPref = findPreference(KEY_STOPWATCH_SETTINGS);
             mScreensaverSettings = findPreference(KEY_SCREENSAVER_SETTINGS);
@@ -366,7 +371,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                     String currentDateAndTime = fileFormat.format(new Date());
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
-                        .putExtra(Intent.EXTRA_TITLE, requireContext().getString(R.string.app_label)
+                        .putExtra(Intent.EXTRA_TITLE, requireContext().getString(R.string.cloq_app_name)
                             + "_backup_" + currentDateAndTime + ".zip")
                         .setType("application/zip");
 

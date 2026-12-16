@@ -215,7 +215,7 @@ public class AboutFragment extends BaseSettingsScreenFragment
 
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
-                        .putExtra(Intent.EXTRA_TITLE, getString(R.string.app_label_debug)
+                        .putExtra(Intent.EXTRA_TITLE, getString(R.string.cloq_app_name_debug)
                             .replace(" ", "_") + "_log_" + currentDateAndTime)
                         .setType("application/zip");
 
@@ -346,19 +346,19 @@ public class AboutFragment extends BaseSettingsScreenFragment
                 } else if (BuildConfig.IS_NIGHTLY_BUILD) {
                     version = version.replace(BuildConfig.VERSION_NAME, "nightly" + "-" + BuildConfig.COMMIT_NUMBER);
                 }
-                link = "https://github.com/BlackyHawky/Clock/releases/tag/" + version;
+                link = "https://github.com/OrBin/Cloq/releases/tag/" + version;
                 iconId = R.drawable.ic_about_update;
                 titleId = R.string.whats_new_title;
                 messageId = R.string.whats_new_dialog_message;
             }
             case KEY_ABOUT_FEATURES -> {
-                link = "https://github.com/BlackyHawky/Clock?tab=readme-ov-file#-features";
+                link = "https://github.com/OrBin/Cloq/blob/main/FORK.md#what-cloq-adds";
                 iconId = R.drawable.ic_about_features;
                 titleId = R.string.features_title;
                 messageId = R.string.features_dialog_message;
             }
             case KEY_ABOUT_VIEW_ON_GITHUB -> {
-                link = "https://github.com/BlackyHawky/Clock";
+                link = "https://github.com/OrBin/Cloq";
                 iconId = R.drawable.ic_about_github;
                 titleId = R.string.about_github_link;
                 messageId = R.string.github_dialog_message;
@@ -419,7 +419,7 @@ public class AboutFragment extends BaseSettingsScreenFragment
 
     private void setupPreferences() {
         mTitlePref.setTitle(Utils.getStringResByBuildType(
-            R.string.app_label, R.string.app_label_debug, R.string.app_label_nightly)
+            R.string.cloq_app_name, R.string.cloq_app_name_debug, R.string.cloq_app_name_nightly)
         );
 
         if (BuildConfig.IS_DEBUG_BUILD) {

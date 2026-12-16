@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="cloq_app_name" translatable="false">Cloq</string>
+    <string name="cloq_app_name_debug" translatable="false">Cloq debug</string>
+    <string name="cloq_app_name_nightly" translatable="false">Cloq nightly</string>
+    <string name="cloq_modification_notice" tools:ignore="MissingTranslation">Cloq is a fork of BlackyHawky Clock, modified December 12, 2026. Released under GPL-3.0-only. Portions are also licensed under Apache 2.0.</string>
+</resources>

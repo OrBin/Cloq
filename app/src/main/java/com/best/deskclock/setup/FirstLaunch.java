@@ -97,7 +97,7 @@ public class FirstLaunch extends BaseActivity {
      */
     private void setupTitle() {
         mBinding.firstLaunchAppTitle.setText(Utils.getStringResByBuildType(
-            R.string.app_label, R.string.app_label_debug, R.string.app_label_nightly)
+            R.string.cloq_app_name, R.string.cloq_app_name_debug, R.string.cloq_app_name_nightly)
         );
     }
 
@@ -127,7 +127,7 @@ public class FirstLaunch extends BaseActivity {
      * Points to the GitHub page where you can view all the application's features.
      */
     private void setupMainFeaturesText() {
-        String link = ("<a href=\"https://github.com/BlackyHawky/Clock#features-\">"
+        String link = ("<a href=\"https://github.com/OrBin/Cloq/blob/main/FORK.md#what-cloq-adds\">"
             + getString(R.string.first_launch_main_feature_link) + "</a>");
 
         Spanned mainFeaturesMessage = HtmlCompat.fromHtml(getString(R.string.first_launch_main_feature_message, link),

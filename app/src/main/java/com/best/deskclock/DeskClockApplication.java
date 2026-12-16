@@ -10,7 +10,6 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.DARK_THEME;
 import static com.best.deskclock.settings.PreferencesDefaultValues.DEBUG_LANGUAGE_CODE;
 import static com.best.deskclock.settings.PreferencesDefaultValues.LIGHT_THEME;
 import static com.best.deskclock.settings.PreferencesDefaultValues.PURPLE_ACCENT_COLOR;
-import static com.best.deskclock.settings.PreferencesDefaultValues.RED_ACCENT_COLOR;
 import static com.best.deskclock.settings.PreferencesDefaultValues.SYSTEM_THEME;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ACCENT_COLOR;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_LANGUAGE_CODE;
@@ -27,7 +26,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.preference.PreferenceManager;
+import androidx.work.Configuration;
 
+import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.controller.Controller;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
@@ -40,7 +42,7 @@ import com.best.deskclock.utils.SdkUtils;
 import java.io.File;
 import java.util.Objects;
 
-public class DeskClockApplication extends Application implements Application.ActivityLifecycleCallbacks {
+public class DeskClockApplication extends Application implements Application.ActivityLifecycleCallbacks, Configuration.Provider {
 
     private static DeskClockApplication sInstance;
     private DataModel mDataModel;
@@ -79,6 +81,7 @@ public class DeskClockApplication extends Application implements Application.Act
     public void onActivityStarted(@NonNull Activity activity) {
         if (mStartedActivities == 0 && !mIsChangingConfiguration) {
             mDataModel.setApplicationInForeground(true);
+            AppExecutors.getDiskIO().execute(() -> HaSync.resume(this));
         }
 
         mIsChangingConfiguration = false;
@@ -104,11 +107,16 @@ public class DeskClockApplication extends Application implements Application.Act
     @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}
     @Override public void onActivityDestroyed(@NonNull Activity activity) {}
 
+    @NonNull
+    @Override
+    public Configuration getWorkManagerConfiguration() {
+        return new Configuration.Builder().build();
+    }
+
     private void initDebugAndNightlyDefaults(@NonNull SharedPreferences prefs) {
         if (!prefs.contains(KEY_ACCENT_COLOR)) {
-            if (BuildConfig.IS_DEBUG_BUILD) {
-                prefs.edit().putString(KEY_ACCENT_COLOR, RED_ACCENT_COLOR).apply();
-            } else if (BuildConfig.IS_NIGHTLY_BUILD) {
+            // Cloq: debug builds keep the release palette.
+            if (BuildConfig.IS_NIGHTLY_BUILD) {
                 prefs.edit().putString(KEY_ACCENT_COLOR, PURPLE_ACCENT_COLOR).apply();
             }
         }

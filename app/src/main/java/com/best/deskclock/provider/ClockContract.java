@@ -266,6 +266,8 @@ public final class ClockContract {
      * Constants for the Instance table, which contains the state of each alarm.
      */
     protected interface InstancesColumns extends AlarmSettingColumns, BaseColumns {
+        String CLOQ_ORIGINAL_WALL_TIME = "cloqOriginalWallTime";
+        String CLOQ_SKIPPED = "cloqSkipped";
 
         /**
          * The content:// style URL for this table.

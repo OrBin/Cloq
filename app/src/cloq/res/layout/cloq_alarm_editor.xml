@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cloq_status_bar"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/cloq_editor_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/cloq_top_bar"
+        app:navigationContentDescription="@string/cloq_editor_close"
+        app:navigationIcon="@drawable/cloq_ic_close"
+        app:navigationIconTint="@color/cloq_on_top_bar"
+        app:titleTextColor="@color/cloq_on_top_bar" />
+
+    <ScrollView
+        android:id="@+id/cloq_editor_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="?android:attr/colorBackground"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/CloqEditorLabel"
+                android:text="@string/cloq_editor_recurrence" />
+
+            <androidx.appcompat.widget.AppCompatSpinner
+                android:id="@+id/cloq_recurrence"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:minWidth="200dp" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/CloqEditorLabel"
+                android:layout_marginTop="16dp"
+                android:text="@string/cloq_editor_time" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/cloq_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:paddingVertical="4dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="56sp"
+                tools:text="08:00" />
+
+            <View style="@style/CloqEditorUnderline" />
+
+            <LinearLayout
+                android:id="@+id/cloq_days_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/CloqEditorLabel"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/cloq_editor_days" />
+
+                <LinearLayout
+                    android:id="@+id/cloq_days"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cloq_date_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/CloqEditorLabel"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/cloq_editor_date" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/cloq_date"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="8dp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="20sp"
+                    tools:text="Wed, Dec 16, 2026" />
+
+                <View style="@style/CloqEditorUnderline" />
+
+            </LinearLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/CloqEditorLabel"
+                android:layout_marginTop="20dp"
+                android:text="@string/cloq_editor_note" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/cloq_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:backgroundTint="?attr/colorOnSurfaceVariant"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences"
+                android:maxLines="1"
+                android:paddingHorizontal="0dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="20sp"
+                tools:text="Mon-Thu morning" />
+
+            <LinearLayout
+                android:id="@+id/cloq_auto_delete_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/CloqEditorLabel"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/cloq_editor_auto_delete" />
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cloq_auto_delete"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cloq_editor_auto_delete_box"
+                    android:textSize="17sp" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cloq_more"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="?attr/selectableItemBackground"
+                android:orientation="vertical"
+                android:paddingVertical="10dp">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cloq_editor_more"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="17sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/cloq_editor_more_summary"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="14sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

@@ -124,13 +124,13 @@ public class PreferencesDefaultValues {
     public static final String MATH_HARDNESS_LEVEL_EASY = "easy";
     public static final String MATH_HARDNESS_LEVEL_NORMAL = "normal";
     public static final String MATH_HARDNESS_LEVEL_HARD = "hard";
-    public static final String DEFAULT_SORT_BY_ALARM_TIME = "0";
     public static final String SORT_ALARM_BY_NEXT_ALARM_TIME = "1";
+    public static final String DEFAULT_ALARM_SORT = SORT_ALARM_BY_NEXT_ALARM_TIME;
     public static final String SORT_ALARM_BY_NAME = "2";
     public static final String SORT_ALARM_BY_DESCENDING_CREATION_ORDER = "3";
     public static final String SORT_ALARM_BY_ASCENDING_CREATION_ORDER = "4";
     public static final String SORT_ALARM_MANUALLY = "5";
-    public static final boolean DEFAULT_DISPLAY_ENABLED_ALARMS_FIRST = false;
+    public static final boolean DEFAULT_DISPLAY_ENABLED_ALARMS_FIRST = true;
     public static final boolean DEFAULT_DISPLAY_LOCKED_ALARMS_FIRST = false;
     public static final String VISIBLE_SCHEDULE_ALARM = "schedule_alarm";
     public static final String VISIBLE_PAUSE_ALARM = "pause_alarm";
@@ -176,11 +176,11 @@ public class PreferencesDefaultValues {
         VISIBLE_TIME_ZONE_ICON,
         VISIBLE_LOCK_ICON
     );
-    public static final boolean DEFAULT_ENABLE_ALARM_FAB_LONG_PRESS = false;
+    public static final boolean DEFAULT_ENABLE_ALARM_FAB_LONG_PRESS = true;
     public static final String DEFAULT_WEEK_START = String.valueOf(Calendar.getInstance().getFirstDayOfWeek());
     public static final boolean DEFAULT_DISPLAY_DISMISS_BUTTON = false;
     public static final int DEFAULT_ALARM_NOTIFICATION_REMINDER = 30;
-    public static final boolean DEFAULT_DISPLAY_TIME_REMAINING_UNTIL_NEXT_ALARM = false;
+    public static final boolean DEFAULT_DISPLAY_TIME_REMAINING_UNTIL_NEXT_ALARM = true;
     public static final int DEFAULT_VIBRATION_START_DELAY = 0;
     public static final boolean DEFAULT_ENABLE_ALARM_VIBRATIONS_BY_DEFAULT = false;
     public static final boolean DEFAULT_ENABLE_SNOOZED_OR_DISMISSED_ALARM_VIBRATIONS = false;
