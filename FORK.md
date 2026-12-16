@@ -2,6 +2,14 @@
 
 Cloq is a modified build of [BlackyHawky Clock](https://github.com/BlackyHawky/Clock). The initial Cloq changes are dated December 12, 2026. The original copyright and license notices are retained. See [GPL-3.0](LICENSE) and the [Apache-2.0 license for the applicable AOSP code](LICENSE-Apache-2.0). The `cloq_ic_*` vector icons come from Google Material Icons under the same Apache-2.0 license.
 
+## What Cloq adds
+
+- Skip the next alarm, with undo.
+- Change the next alarm time once, with a marker and a revert option.
+- Home Assistant sync for the next alarm and alarm events. It uses local and remote routes and queues updates while offline. Sync is off by default.
+- A check for battery restrictions, with extra steps for manufacturers that limit background apps aggressively (currently Samsung).
+- A redesigned alarm list and editor, with UX and wording improvements.
+
 ## Install and connect
 
 Build with Android SDK 37.0, Build-Tools 36.0.0, and a JDK supported by the Gradle wrapper. Run the build and tests from the repository root.
