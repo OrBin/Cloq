@@ -346,13 +346,13 @@ public class AboutFragment extends BaseSettingsScreenFragment
                 } else if (BuildConfig.IS_NIGHTLY_BUILD) {
                     version = version.replace(BuildConfig.VERSION_NAME, "nightly" + "-" + BuildConfig.COMMIT_NUMBER);
                 }
-                link = "https://github.com/BlackyHawky/Clock/releases/tag/" + version;
+                link = "https://github.com/OrBin/Cloq/releases/tag/" + version;
                 iconId = R.drawable.ic_about_update;
                 titleId = R.string.whats_new_title;
                 messageId = R.string.whats_new_dialog_message;
             }
             case KEY_ABOUT_FEATURES -> {
-                link = "https://github.com/BlackyHawky/Clock?tab=readme-ov-file#-features";
+                link = "https://github.com/OrBin/Cloq/blob/main/FORK.md#what-cloq-adds";
                 iconId = R.drawable.ic_about_features;
                 titleId = R.string.features_title;
                 messageId = R.string.features_dialog_message;
