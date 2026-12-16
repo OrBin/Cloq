@@ -358,7 +358,7 @@ public class AboutFragment extends BaseSettingsScreenFragment
                 messageId = R.string.features_dialog_message;
             }
             case KEY_ABOUT_VIEW_ON_GITHUB -> {
-                link = "https://github.com/OrBin/Clock";
+                link = "https://github.com/OrBin/Cloq";
                 iconId = R.drawable.ic_about_github;
                 titleId = R.string.about_github_link;
                 messageId = R.string.github_dialog_message;
