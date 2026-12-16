@@ -72,25 +72,15 @@ Cloq also sends `cloq_alarm_started`, `cloq_alarm_snoozed`, `cloq_alarm_dismisse
 
 Cloq debounces schedule updates for five seconds. WorkManager schedules retries with backoff and reads the newest schedule when it runs. Android and One UI may delay background execution. Events wait for connectivity for up to 15 minutes and the queue holds up to 32 events. Home Assistant delivery from a freshly rebooted phone resumes after the first unlock.
 
-## Rebase
+## Upstream integration points
 
-The current fork started from upstream `3944324a3`. Create a backup branch or tag before rebasing. Fetch upstream and rebase the Cloq branch onto the desired upstream tag or commit.
+Most Cloq code is in `app/src/cloq` and `app/src/testCloq`. Check these upstream files when you resolve conflicts:
 
-```sh
-git fetch upstream --tags
-git rebase upstream/main
-bash gradlew :app:testCloqDebugUnitTest :app:assembleCloqDebug :app:assembleCloqRelease
-```
-
-Most Cloq code and UI resources are in `app/src/cloq`, with tests in `app/src/testCloq`. When resolving changes, check these integration points.
-
-- Gradle flavor and package identity. Verify the app labels, provider authority, network permissions, and on-demand WorkManager initialization in the merged manifest.
-- Alarm database migration and `AlarmInstance` columns. Cloq adds its occurrence fields in schema version 33. If upstream reuses that version, allocate a new version and account for both upstream databases and previously installed Cloq databases. Check existing columns before adding them, then test upgrading a previous Cloq APK with pending occurrence changes.
-- Alarm state transitions, label-only edits, and card binding. Keep the hooks on the path that updates the next alarm, reports actual transitions, and consumes the original occurrence after an early time change.
-- The settings entry, About notice, and license files.
-- The alarm list UI. `alarm_item.xml` is replaced. `AlarmItemViewHolder` delegates its row to `CloqAlarmRow`. `AlarmFragment` hides the next-alarm card, feeds the toolbar title, opens `CloqAlarmEditor` from **+**, and receives its result. `DeskClock` calls `CloqLook` for colors and the FAB position. `AlarmTimeClickHandler` has the editor, copy, and delete entry points. `AlarmUtils.popAlarmSetSnackbar` calls `CloqLook.showGoesOff`. The flavor palette overrides `md_theme_*` colors in `values`, `values-night`, `values-v31`, and `values-night-v31`. `cloq_surfaces.xml` overrides the Material container surfaces, which are tinted purple otherwise.
-- The ringing screen. When an alarm has no snooze, `AlarmActivity` and `AlarmDisplayPreviewActivity` turn off slide mode, so the screen shows a single dismiss button. The ringing screen also labels the dismiss action "Dismiss" for alarms that delete themselves after use, where upstream shows "Delete".
-- Branding and debug defaults. The flavor ships its own launcher icon: `cloq_launcher_*` drawables, `mipmap-anydpi-v26`, and PNG fallbacks. `DeskClockApplication` does not set the red debug accent, so debug and release builds look the same. First launch, the keep-alive notification, the alarm preview, the screensaver label, and log export use the `cloq_app_name*` strings, because `app_label` has upstream translations.
+- `ClockDatabaseHelper`, `AlarmInstance`: Cloq adds its columns in schema version 33. If upstream uses version 33, move Cloq to a new version and test an upgrade from an installed Cloq.
+- `AlarmStateManager`, `AlarmUpdateHandler`, `AlarmService`: hooks for skip, time change, and Home Assistant.
+- `AlarmFragment`, `AlarmItemViewHolder`, `AlarmTimeClickHandler`, `alarm_item.xml`: the alarm list and editor.
+- `AlarmActivity`, `AlarmDisplayPreviewActivity`: the dismiss-only ringing screen.
+- `app/build.gradle`, settings XML, `AboutFragment`: flavor, settings entry, and links.
 
 ## Release and privacy
 
