@@ -20,6 +20,7 @@ import androidx.core.view.HapticFeedbackConstantsCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.cloq.ha.HaCancellation;
 import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
@@ -231,6 +232,7 @@ public final class AlarmUpdateHandler {
                 // Nothing to do here, just return.
                 return;
             }
+            HaCancellation.deleted(mAppContext, alarm.id);
             AlarmStateManager.deleteAllInstances(mAppContext, mPrefs, alarm.id);
             final boolean deleted = Alarm.deleteAlarm(mAppContext.getContentResolver(), alarm.id);
 
@@ -261,10 +263,7 @@ public final class AlarmUpdateHandler {
             List<Alarm> alarms = Alarm.getAlarms(cr, null);
 
             for (Alarm alarm : alarms) {
-                if (alarm.id != sourceAlarm.id
-                    && sourceAlarm.label.equals(alarm.label)
-                    && sourceAlarm.syncByLabel == alarm.syncByLabel) {
-
+                if (isInSyncGroup(sourceAlarm, alarm)) {
                     if (alarm.enabled != newState) {
                         alarm.enabled = newState;
 
@@ -277,6 +276,12 @@ public final class AlarmUpdateHandler {
                 }
             }
         });
+    }
+
+    public static boolean isInSyncGroup(@NonNull Alarm sourceAlarm, @NonNull Alarm alarm) {
+        return alarm.id != sourceAlarm.id
+            && sourceAlarm.label.equals(alarm.label)
+            && sourceAlarm.syncByLabel == alarm.syncByLabel;
     }
 
     /**

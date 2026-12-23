@@ -24,6 +24,7 @@ import androidx.fragment.app.FragmentManager;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.cloq.CloqAlarmEditor;
+import com.best.deskclock.cloq.ha.HaCancellation;
 import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.dialogfragment.AlarmDelayPickerDialogFragment;
 import com.best.deskclock.dialogfragment.MaterialTimePickerDialogFragment;
@@ -105,6 +106,10 @@ public final class AlarmTimeClickHandler {
 
             if (newState) {
                 mAlarmFragment.setSmoothScrollStableId(alarm.id);
+            }
+
+            if (!newState) {
+                AppExecutors.getDiskIO().execute(() -> HaCancellation.turnedOff(mContext, alarm));
             }
 
             // Update the current alarm instance.

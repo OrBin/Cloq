@@ -15,18 +15,34 @@ import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 final class HaSnapshot {
     private HaSnapshot() {}
 
+    record Next(Calendar time, Long alarmId, String label, boolean modified) {
+        boolean matches(AlarmInstance instance) {
+            return Objects.equals(alarmId, instance.mAlarmId)
+                && time.getTimeInMillis() == instance.getAlarmTime().getTimeInMillis();
+        }
+    }
+
     static JSONObject read(ContentResolver resolver, Calendar now) throws JSONException {
+        Next next = next(resolver, now);
+        return new JSONObject()
+            .put("next_alarm", next == null ? JSONObject.NULL : timestamp(next.time()))
+            .put("label", next == null || next.label() == null ? JSONObject.NULL : next.label())
+            .put("alarm_id", next == null || next.alarmId() == null ? JSONObject.NULL : next.alarmId())
+            .put("modified", next != null && next.modified());
+    }
+
+    /** The occurrence that the Home Assistant sensor reports, or null if nothing is scheduled. */
+    static Next next(ContentResolver resolver, Calendar now) {
         List<AlarmInstance> instances = AlarmInstance.getInstances(resolver, null);
         AlarmInstance scheduled = NextOccurrence.upcoming(instances, now);
-        Calendar nextTime = scheduled == null ? null : scheduled.getAlarmTime();
-        Long alarmId = scheduled == null ? null : scheduled.mAlarmId;
-        String label = scheduled == null ? null : scheduled.mLabel;
-        boolean modified = scheduled != null && scheduled.mCloqOriginalWallTime != 0;
+        Next next = scheduled == null ? null : new Next(scheduled.getAlarmTime(), scheduled.mAlarmId, scheduled.mLabel,
+            scheduled.mCloqOriginalWallTime != 0);
 
         // A repeating alarm normally gets its next instance when disarmed. Publish its next
         // wake-up while it is firing or snoozed as well, using the same schedule and pause rules.
@@ -46,19 +62,11 @@ final class HaSnapshot {
                 continue;
             }
             Calendar following = alarm.getNextAlarmTime(NextOccurrence.nextRegularAnchor(instance, now));
-            if (nextTime == null || following.before(nextTime)) {
-                nextTime = following;
-                alarmId = alarm.id;
-                label = alarm.label;
-                modified = false;
+            if (next == null || following.before(next.time())) {
+                next = new Next(following, alarm.id, alarm.label, false);
             }
         }
-
-        return new JSONObject()
-            .put("next_alarm", nextTime == null ? JSONObject.NULL : timestamp(nextTime))
-            .put("label", label == null ? JSONObject.NULL : label)
-            .put("alarm_id", alarmId == null ? JSONObject.NULL : alarmId)
-            .put("modified", modified);
+        return next;
     }
 
     static String timestamp(Calendar time) {
