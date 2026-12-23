@@ -48,7 +48,8 @@ public final class HaSync {
         STARTED("cloq_alarm_started"),
         SNOOZED("cloq_alarm_snoozed"),
         DISMISSED("cloq_alarm_dismissed"),
-        SKIPPED("cloq_alarm_skipped");
+        SKIPPED("cloq_alarm_skipped"),
+        CANCELLED("cloq_alarm_cancelled");
 
         final String type;
 
@@ -136,14 +137,27 @@ public final class HaSync {
         }
     }
 
+    static boolean isEnabled(Context context) {
+        return preferences(context).getBoolean(ENABLED, false);
+    }
+
+    public static void recordEvent(Context context, Event type, AlarmInstance instance,
+                                   Calendar scheduledTime, Calendar snoozeUntil) {
+        record(context, type, instance, scheduledTime, snoozeUntil, null);
+    }
+
+    static void recordCancelled(Context context, AlarmInstance instance, boolean wasNext) {
+        record(context, Event.CANCELLED, instance, instance.getAlarmTime(), null, wasNext);
+    }
+
     @SuppressLint("ApplySharedPref") // Workers can run immediately and the alarm process can exit after this transition.
-    public static synchronized void recordEvent(Context context, Event type, AlarmInstance instance,
-                                                Calendar scheduledTime, Calendar snoozeUntil) {
+    private static synchronized void record(Context context, Event type, AlarmInstance instance,
+                                            Calendar scheduledTime, Calendar snoozeUntil, Boolean wasNext) {
         try {
-            SharedPreferences prefs = preferences(context);
-            if (!prefs.getBoolean(ENABLED, false)) {
+            if (!isEnabled(context)) {
                 return;
             }
+            SharedPreferences prefs = preferences(context);
             Calendar now = Calendar.getInstance();
             JSONObject data = new JSONObject()
                 .put("event_id", UUID.randomUUID().toString())
@@ -153,6 +167,9 @@ public final class HaSync {
                 .put("occurred_at", HaSnapshot.timestamp(now));
             if (snoozeUntil != null) {
                 data.put("snooze_until", HaSnapshot.timestamp(snoozeUntil));
+            }
+            if (wasNext != null) {
+                data.put("was_next", wasNext);
             }
             JSONObject payload = new JSONObject().put("event_type", type.type).put("event_data", data);
             JSONArray events = freshEvents(prefs, now.getTimeInMillis());

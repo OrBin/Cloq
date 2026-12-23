@@ -56,7 +56,13 @@ mode: single
 
 The [Home Assistant time trigger](https://www.home-assistant.io/triggers/time/) uses the next valid future timestamp. Choose an offset that leaves time for sync if you frequently make last-minute alarm changes. If the phone is offline, Home Assistant keeps its last received state until a new update arrives.
 
-Cloq also sends `cloq_alarm_started`, `cloq_alarm_snoozed`, `cloq_alarm_dismissed`, and `cloq_alarm_skipped`. Events include `event_id`, `alarm_id`, `label`, `alarm_time`, and `occurred_at`. The snooze event includes `snooze_until`. The timestamp sensor continues to represent the next scheduled wake-up. Events can be retried, so automations that need to handle each event once can use the stable `event_id` to identify repeat deliveries.
+Cloq also sends `cloq_alarm_started`, `cloq_alarm_snoozed`, `cloq_alarm_dismissed`, `cloq_alarm_skipped`, and `cloq_alarm_cancelled`. Events include `event_id`, `alarm_id`, `label`, `alarm_time`, and `occurred_at`. The snooze event includes `snooze_until`. The timestamp sensor continues to represent the next scheduled wake-up. Events can be retried, so automations that need to handle each event once can use the stable `event_id` to identify repeat deliveries.
+
+Cloq sends `cloq_alarm_cancelled` when you dismiss an upcoming alarm early, delete it, or turn it off. An early dismiss can come from the notification, the row menu, or an Android dismiss intent such as a voice command. The boolean `was_next` is true if the cancelled occurrence was the one that the timestamp sensor reported before the cancel. If you turn off a group of alarms that sync by label, each alarm sends its own event, and at most one has `was_next: true`. These rules also apply:
+
+- **Skip next** sends only `cloq_alarm_skipped`. An edit, a pause, and a backup restore send no event.
+- If the alarm is ringing or snoozed when you delete it, turn it off, or dismiss it, Cloq sends `cloq_alarm_dismissed` instead.
+- **Undo** after a delete does not send an event that takes back the cancel.
 
 ## Device and Home Assistant checklist
 
@@ -65,7 +71,8 @@ Cloq also sends `cloq_alarm_started`, `cloq_alarm_snoozed`, `cloq_alarm_dismisse
 - [ ] Create a repeating alarm several minutes out. From the row menu, choose **Skip next**. Verify the row shows the skip icon, the next eligible date is reported, and the skipped alarm stays silent. Repeat with **Undo skip** before the scheduled time and verify the alarm rings. Repeat with a one-time, delete-after-use alarm.
 - [ ] In a repeating alarm’s row menu, choose **Change next time** and move it earlier. Choose **Revert to normal time** from the same menu while its normal time is in the future. Check the row, notification, and next-alarm widget. Move it again and let it ring, then dismiss it. Confirm it rings once and resumes its regular schedule on the following eligible date. Choose a time that already passed and confirm Cloq refuses it.
 - [ ] With the connection configured, check that creation, a label-only edit, a time edit, enable, disable, delete, skip, undo, change, and revert appear on the HA entity. Make several changes within five seconds and verify HA receives the final value. Disable the last alarm and confirm the timestamp clears.
-- [ ] In HA **Developer tools → Events**, listen for the Cloq events listed above. Let an alarm start, snooze it and dismiss it. Confirm the snooze event has the re-ring time and the timestamp sensor remains on the next scheduled wake-up. Run the sample automation with a harmless notification before connecting it to anything else.
+- [ ] In HA **Developer tools → Events**, listen for the Cloq events listed above. Let an alarm start, snooze it and dismiss it. Confirm the snooze event has the re-ring time and the timestamp sensor remains on the next scheduled wake-up. Snooze an alarm again, delete it, and confirm that `cloq_alarm_dismissed` arrives. Run the sample automation with a harmless notification before connecting it to anything else.
+- [ ] Set two alarms and listen for `cloq_alarm_cancelled`. Turn off the later alarm and confirm `was_next: false`. Dismiss the earlier alarm from its upcoming notification and confirm `was_next: true`. Delete an upcoming alarm and confirm one event. Use **Skip next** and change an alarm time, and confirm that neither sends this event.
 - [ ] Turn on airplane mode, make several changes, and regain connectivity with the screen off. Verify the newest schedule arrives and older schedule values are absent from HA history. Try **Send test** against an unreachable server and check **Last sync** before restoring connectivity.
 - [ ] Test local routing at home, then on mobile data or another Wi-Fi with the same subnet and a different name. Verify the local URL is used only on the configured Wi-Fi. Revoke location permission and check that the external HTTPS URL takes over. Read local/remote request logs if both routes resolve to the same device.
 - [ ] After setting a test alarm, reboot and leave the phone locked until it rings. Verify the alarm still rings locally, then unlock. Verify sync resumes. Repeat with a pending skip or time change and with the screen locked long enough for One UI to apply background limits.
@@ -79,6 +86,7 @@ Most Cloq code is in `app/src/cloq` and `app/src/testCloq`. Check these upstream
 - `ClockDatabaseHelper`, `AlarmInstance`: Cloq adds its columns in schema version 33. If upstream uses version 33, move Cloq to a new version and test an upgrade from an installed Cloq.
 - `AlarmStateManager`, `AlarmUpdateHandler`, `AlarmService`: hooks for skip, time change, and Home Assistant.
 - `AlarmFragment`, `AlarmItemViewHolder`, `AlarmTimeClickHandler`, `alarm_item.xml`: the alarm list and editor.
+- `AlarmStateManager.setPreDismissState`, `AlarmUpdateHandler.asyncDeleteAlarm`, `AlarmTimeClickHandler.setAlarmEnabled`: calls to `HaCancellation`. Each call must run before the instances change. If upstream adds another way to delete or turn off an alarm, add a call there. `AlarmUpdateHandler.isInSyncGroup` holds the label-sync rule that the event and the update share.
 - `AlarmActivity`, `AlarmDisplayPreviewActivity`: the dismiss-only ringing screen.
 - `app/build.gradle`, settings XML, `AboutFragment`: flavor, settings entry, and links.
 

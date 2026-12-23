@@ -37,6 +37,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AlarmAlertWakeLock;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.cloq.NextOccurrence;
+import com.best.deskclock.cloq.ha.HaCancellation;
 import com.best.deskclock.cloq.ha.HaSync;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
@@ -606,6 +607,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
         LogUtils.i("Setting pre-dismissed state to instance " + instance.mId);
 
         final boolean alreadyPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
+        if (!alreadyPreDismissed) {
+            HaCancellation.dismissedEarly(context, instance);
+        }
 
         // Stop alarm if this instance is firing it; a single vibration will be performed if enabled in settings
         // to indicate that the alarm is correctly dismissed.
